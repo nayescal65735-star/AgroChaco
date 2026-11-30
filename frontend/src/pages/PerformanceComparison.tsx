@@ -1,3 +1,7 @@
+import {
+  laboratorySummary,
+  laboratoryMeasurements,
+} from '../data/laboratoryBenchmark';
 import { useState } from 'react';
 import { useSimulations } from '../context';
 import { Card } from '../components/common/Card';
@@ -38,83 +42,24 @@ export interface ExperimentalBenchmarkRecord {
   hardware: string;
 }
 
-interface ExperimentalMeasurementRecord {
-  engine: 'secuencial' | 'openmp' | 'mpi' | 'hibrido';
-  motor: string;
-  ejecucion: number;
-  trabajadores: number;
-  tiempoSegundos: number;
-}
+const EXPERIMENTAL_CPLUSPLUS_BENCHMARKS = laboratorySummary;
+const EXPERIMENTAL_RAW_MEASUREMENTS = laboratoryMeasurements;
 
-const EXPERIMENTAL_CPLUSPLUS_BENCHMARKS: ExperimentalBenchmarkRecord[] = [
-  {
-    engine: 'secuencial',
-    motor: 'Secuencial',
-    label: 'Secuencial C++17 (línea base T1)',
-    recursos: '1 trabajador',
-    promedioSegundos: 0.245,
-    medianaSegundos: 0.244,
-    speedup: 1.0,
-    eficienciaPorcentaje: 100.0,
-    hardware: 'Intel Core i7-13700 (Ubuntu 24.04)',
-  },
-  {
-    engine: 'openmp',
-    motor: 'OpenMP',
-    label: 'OpenMP memoria compartida',
-    recursos: '16 trabajadores',
-    promedioSegundos: 0.0408,
-    medianaSegundos: 0.04,
-    speedup: 6.0049,
-    eficienciaPorcentaje: 37.53,
-    hardware: 'Intel Core i7-13700 (Ubuntu 24.04)',
-  },
-  {
-    engine: 'mpi',
-    motor: 'MPI',
-    label: 'MPI memoria distribuida',
-    recursos: '4 trabajadores',
-    promedioSegundos: 0.0682,
-    medianaSegundos: 0.067,
-    speedup: 3.5924,
-    eficienciaPorcentaje: 89.81,
-    hardware: 'Intel Core i7-13700 (Ubuntu 24.04)',
-  },
-  {
-    engine: 'hibrido',
-    motor: 'Híbrido',
-    label: 'Híbrido MPI + OpenMP',
-    recursos: '16 trabajadores',
-    promedioSegundos: 0.1194,
-    medianaSegundos: 0.121,
-    speedup: 2.0519,
-    eficienciaPorcentaje: 12.82,
-    hardware: 'Intel Core i7-13700 (Ubuntu 24.04)',
-  },
-];
+const baseline = laboratorySummary.find(
+  item => item.engine === 'secuencial'
+)!;
 
-const EXPERIMENTAL_RAW_MEASUREMENTS: ExperimentalMeasurementRecord[] = [
-  { engine: 'secuencial', motor: 'Secuencial', ejecucion: 1, trabajadores: 1, tiempoSegundos: 0.252 },
-  { engine: 'secuencial', motor: 'Secuencial', ejecucion: 2, trabajadores: 1, tiempoSegundos: 0.246 },
-  { engine: 'secuencial', motor: 'Secuencial', ejecucion: 3, trabajadores: 1, tiempoSegundos: 0.244 },
-  { engine: 'secuencial', motor: 'Secuencial', ejecucion: 4, trabajadores: 1, tiempoSegundos: 0.243 },
-  { engine: 'secuencial', motor: 'Secuencial', ejecucion: 5, trabajadores: 1, tiempoSegundos: 0.24 },
-  { engine: 'openmp', motor: 'OpenMP', ejecucion: 1, trabajadores: 16, tiempoSegundos: 0.046 },
-  { engine: 'openmp', motor: 'OpenMP', ejecucion: 2, trabajadores: 16, tiempoSegundos: 0.043 },
-  { engine: 'openmp', motor: 'OpenMP', ejecucion: 3, trabajadores: 16, tiempoSegundos: 0.04 },
-  { engine: 'openmp', motor: 'OpenMP', ejecucion: 4, trabajadores: 16, tiempoSegundos: 0.037 },
-  { engine: 'openmp', motor: 'OpenMP', ejecucion: 5, trabajadores: 16, tiempoSegundos: 0.038 },
-  { engine: 'mpi', motor: 'MPI', ejecucion: 1, trabajadores: 4, tiempoSegundos: 0.067 },
-  { engine: 'mpi', motor: 'MPI', ejecucion: 2, trabajadores: 4, tiempoSegundos: 0.068 },
-  { engine: 'mpi', motor: 'MPI', ejecucion: 3, trabajadores: 4, tiempoSegundos: 0.066 },
-  { engine: 'mpi', motor: 'MPI', ejecucion: 4, trabajadores: 4, tiempoSegundos: 0.067 },
-  { engine: 'mpi', motor: 'MPI', ejecucion: 5, trabajadores: 4, tiempoSegundos: 0.073 },
-  { engine: 'hibrido', motor: 'Híbrido', ejecucion: 1, trabajadores: 16, tiempoSegundos: 0.112 },
-  { engine: 'hibrido', motor: 'Híbrido', ejecucion: 2, trabajadores: 16, tiempoSegundos: 0.121 },
-  { engine: 'hibrido', motor: 'Híbrido', ejecucion: 3, trabajadores: 16, tiempoSegundos: 0.121 },
-  { engine: 'hibrido', motor: 'Híbrido', ejecucion: 4, trabajadores: 16, tiempoSegundos: 0.121 },
-  { engine: 'hibrido', motor: 'Híbrido', ejecucion: 5, trabajadores: 16, tiempoSegundos: 0.122 },
-];
+const fastest = laboratorySummary.reduce(
+  (a, b) => a.medianaSegundos < b.medianaSegundos ? a : b
+);
+
+const fastestWall = laboratorySummary.reduce(
+  (a, b) => a.wallMedianSeconds < b.wallMedianSeconds ? a : b
+);
+
+const bestMpi = laboratorySummary.find(
+  item => item.id === 'mpi-3-1'
+)!;
 
 export function PerformanceComparison() {
   const { simulations } = useSimulations();
@@ -139,7 +84,7 @@ export function PerformanceComparison() {
         <div>
           <h1 className="page-title">Comparación de Rendimiento HPC</h1>
           <p className="page-description">
-            Resultados experimentales históricos respaldados por archivos y ejecuciones reales registradas en PostgreSQL, presentados por separado.
+            Resultados experimentales del laboratorio respaldados por archivos y ejecuciones reales registradas en PostgreSQL, presentados por separado.
           </p>
         </div>
 
@@ -184,31 +129,31 @@ export function PerformanceComparison() {
 
       <div className="stats-grid">
         <StatCard
-          label="Tiempo Línea Base (T1)"
-          value="0.2450 s"
+          label="Mediana Línea Base (T1)"
+          value={`${baseline.medianaSegundos.toFixed(6)} s`}
           subtext="Secuencial · 1 trabajador (resumen.csv)"
           icon={<Clock size={24} />}
           variant="default"
         />
         <StatCard
-          label="Menor Tiempo Medido"
-          value="0.0408 s"
-          subtext="OpenMP · 16 trabajadores (resumen.csv)"
+          label="Menor Mediana de Cómputo"
+          value={`${fastest.medianaSegundos.toFixed(6)} s`}
+          subtext={fastest.motor}
           icon={<Zap size={24} />}
           variant="gold"
-          badge="Menor promedio registrado"
+          badge="Menor mediana registrada"
         />
         <StatCard
           label="Speedup Máximo Registrado"
-          value="6.0049×"
-          subtext="OpenMP frente a la línea base T1"
+          value={`${fastest.speedup.toFixed(4)}×`}
+          subtext={`${fastest.motor} frente a T1`}
           icon={<TrendingUp size={24} />}
           variant="agri"
         />
         <StatCard
           label="Eficiencia MPI Registrada"
-          value="89.81%"
-          subtext="MPI · 4 trabajadores (resumen.csv)"
+          value={`${bestMpi.eficienciaPorcentaje.toFixed(2)}%`}
+          subtext="MPI · 3 procesos"
           icon={<Server size={24} />}
           variant="info"
         />
@@ -217,10 +162,10 @@ export function PerformanceComparison() {
       <div style={{ marginTop: '1.75rem', marginBottom: '1rem' }}>
         <span className="system-tag">FUENTE 1 · ARCHIVOS</span>
         <h2 style={{ margin: '0.5rem 0 0.25rem', fontSize: '1.15rem', color: 'var(--navy)' }}>
-          Resultados experimentales históricos
+          Resultados experimentales del laboratorio
         </h2>
         <p style={{ margin: 0, fontSize: '0.82rem', color: 'var(--text-muted)' }}>
-          Fuente: <code>results/benchmark_final/resumen.csv</code>, <code>mediciones.csv</code> y los JSON de cada ejecución. Malla 500×500, 120 días.
+          Fuente: <code>benchmarks/evidence/laboratorio-final/resumen.csv</code>, <code>mediciones.csv</code> y los JSON de cada ejecución. Malla 300×300, 120 días. Tres nodos virtuales sobre un host físico.
         </p>
       </div>
 
@@ -229,10 +174,10 @@ export function PerformanceComparison() {
         title={
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
             <Server size={20} color="var(--navy)" />
-            <span>Resumen Experimental de Motores C++17 (results/benchmark_final/resumen.csv)</span>
+            <span>Resumen Experimental de Motores C++17 (benchmarks/evidence/laboratorio-final/resumen.csv)</span>
           </div>
         }
-        subtitle="Cuatro modalidades experimentales; los valores mostrados corresponden al archivo de resumen sin estimaciones adicionales"
+        subtitle="Seis configuraciones. Speedup y eficiencia calculados con las medianas."
       >
         <div className="table-container">
           <table className="agro-table">
@@ -240,16 +185,19 @@ export function PerformanceComparison() {
               <tr>
                 <th>Modalidad</th>
                 <th>Recursos / Trabajadores</th>
-                <th>Tiempo Promedio ($T_p$)</th>
-                <th>Tiempo Mediana</th>
+                <th>Promedio de cómputo</th>
+                <th>Mediana de cómputo</th>
                 <th>Speedup ($S_p$)</th>
                 <th>Eficiencia ($E_p$)</th>
+                <th>Mediana total</th>
+                <th>Speedup total</th>
+                <th>Eficiencia total</th>
                 <th>Entorno de Prueba</th>
               </tr>
             </thead>
             <tbody>
               {filteredSummary.map((item) => (
-                <tr key={item.engine}>
+                <tr key={item.id}>
                   <td>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                       <EngineBadge engine={item.engine} />
@@ -295,6 +243,9 @@ export function PerformanceComparison() {
                       </div>
                     </div>
                   </td>
+                  <td>{item.wallMedianSeconds.toFixed(6)} s</td>
+                  <td>{item.wallSpeedup.toFixed(4)}×</td>
+                  <td>{item.wallEfficiencyPercent.toFixed(2)}%</td>
                   <td>
                     <span className="system-tag">{item.hardware}</span>
                   </td>
@@ -310,7 +261,7 @@ export function PerformanceComparison() {
         title={
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
             <TrendingUp size={20} color="var(--navy)" />
-            <span>Tiempos promedios medidos por modalidad</span>
+            <span>Medianas de cómputo y tiempo total</span>
           </div>
         }
         subtitle="Solo puntos experimentales disponibles; no representa una curva de escalabilidad"
@@ -320,7 +271,7 @@ export function PerformanceComparison() {
             <BarChart data={filteredSummary} margin={{ top: 15, right: 15, left: -10, bottom: 25 }}>
               <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
               <XAxis dataKey="motor" tick={{ fontSize: 12 }} />
-              <YAxis label={{ value: 'Tiempo promedio (s)', angle: -90, position: 'insideLeft', fontSize: 12 }} />
+              <YAxis label={{ value: 'Tiempo (s)', angle: -90, position: 'insideLeft', fontSize: 12 }} />
               <Tooltip
                 formatter={(val, name) => [`${Number(val).toFixed(4)} s`, name]}
                 contentStyle={{
@@ -330,7 +281,13 @@ export function PerformanceComparison() {
                 }}
               />
               <Legend verticalAlign="top" height={36} />
-              <Bar dataKey="promedioSegundos" name="Tiempo promedio" fill="var(--agri-green)" radius={[4, 4, 0, 0]} />
+              <Bar dataKey="medianaSegundos" name="Mediana de cómputo" fill="var(--agri-green)" radius={[4, 4, 0, 0]} />
+              <Bar
+                dataKey="wallMedianSeconds"
+                name="Mediana de tiempo total"
+                fill="#64748b"
+                radius={[4, 4, 0, 0]}
+              />
             </BarChart>
           </ResponsiveContainer>
         </div>
@@ -341,10 +298,10 @@ export function PerformanceComparison() {
         title={
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
             <Layers size={20} color="var(--navy)" />
-            <span>Mediciones individuales (results/benchmark_final/mediciones.csv)</span>
+            <span>Mediciones individuales (benchmarks/evidence/laboratorio-final/mediciones.csv)</span>
           </div>
         }
-        subtitle="20 ejecuciones registradas: 5 repeticiones por modalidad"
+        subtitle="30 ejecuciones medidas: 5 repeticiones por configuración"
       >
         <div className="table-container">
           <table className="agro-table">
@@ -358,7 +315,7 @@ export function PerformanceComparison() {
             </thead>
             <tbody>
               {filteredMeasurements.map((item) => (
-                <tr key={`${item.engine}-${item.ejecucion}`}>
+                <tr key={item.id}>
                   <td>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                       <EngineBadge engine={item.engine} />
@@ -368,7 +325,7 @@ export function PerformanceComparison() {
                   <td>{item.ejecucion}</td>
                   <td>{item.trabajadores}</td>
                   <td>
-                    <strong style={{ color: 'var(--navy)' }}>{item.tiempoSegundos.toFixed(3)} s</strong>
+                    <strong style={{ color: 'var(--navy)' }}>{item.tiempoSegundos.toFixed(6)} s</strong>
                   </td>
                 </tr>
               ))}
@@ -394,9 +351,7 @@ export function PerformanceComparison() {
           }
         >
           <p style={{ fontSize: '0.84rem', color: 'var(--text-secondary)', lineHeight: 1.6 }}>
-            Solo se dispone de una configuración paralela por modalidad: OpenMP con 16 trabajadores, MPI con 4 y
-            Híbrido con 16. Los datos permiten comparar esos puntos experimentales, pero no construir curvas de
-            escalabilidad ni inferir resultados para otros números de trabajadores.
+            Se evaluaron seis configuraciones con una carga fija de 90.000 celdas durante 120 días. Los resultados no permiten extrapolar el rendimiento a otros equipos.
           </p>
         </Card>
 
@@ -404,14 +359,12 @@ export function PerformanceComparison() {
           title={
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
               <Zap size={18} color="var(--gold-dark)" />
-              <span>Observaciones sobre los promedios registrados</span>
+              <span>Observaciones sobre las medianas registradas</span>
             </div>
           }
         >
           <p style={{ fontSize: '0.84rem', color: 'var(--text-secondary)', lineHeight: 1.6 }}>
-            El menor promedio del resumen corresponde a OpenMP (0.0408 s, 6.0049×). MPI registró 0.0682 s
-            (3.5924×) con 4 trabajadores y el modo híbrido 0.1194 s (2.0519×) con 16. Estos valores describen
-            únicamente las configuraciones ejecutadas.
+            El menor tiempo de cómputo corresponde a {fastest.motor} ({fastest.medianaSegundos.toFixed(6)} s). El menor tiempo total corresponde a {fastestWall.motor} ({fastestWall.wallMedianSeconds.toFixed(6)} s). El tiempo total incluye lanzamiento y transferencia de archivos.
           </p>
         </Card>
 
