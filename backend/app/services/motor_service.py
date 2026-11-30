@@ -23,6 +23,7 @@ from typing import Any
 from sqlalchemy.orm import Session
 
 from app.db.repository import SimulationRepository
+from app.services.hpc_service import observacion_motor
 from app.models.parametro import (
     canonizar_humedad_inicial,
     soil_moisture_limits,
@@ -496,20 +497,21 @@ class MotorService:
             hilos = int(valor_efectivo("openmpThreads") or 1)
         if engine in ("mpi", "hibrido"):
             procesos = int(valor_efectivo("mpiProcesses") or 1)
-            nodos = int(valor_efectivo("nodesCount") or 1)
 
         entorno = output_data.get("executionEnvironment") or {}
+        observacion = observacion_motor(output_data)
+        if observacion:
+            nodos = max(1, len(observacion["hosts"]))
+        elif isinstance(entorno, dict):
+            observado = entorno.get("observed") or {}
+            if isinstance(observado, dict) and observado.get("source") == "motor":
+                hosts = observado.get("hosts") or []
+                nodos = max(1, len(hosts))
         if isinstance(entorno, dict):
             planificado = entorno.get("planned") or entorno.get("effective") or {}
             if isinstance(planificado, dict):
                 procesos = int(planificado.get("processes") or procesos)
                 hilos = int(planificado.get("threads") or hilos)
-            observado = entorno.get("observed") or {}
-            if isinstance(observado, dict) and observado.get("placementObserved"):
-                hosts = observado.get("hosts") or []
-                nodos = max(1, len(hosts))
-            else:
-                nodos = 1
 
         datos_rendimiento = {
             "modalidad": engine,

@@ -86,6 +86,7 @@ class HPCConfig:
     max_threads: int = 16
     max_nodes: int = 4
     cpu_units_per_node: float = 2.0
+    node_kind: str = "virtual-container"
 
     @classmethod
     def from_env(cls, env: Mapping[str, str] | None = None) -> "HPCConfig":
@@ -109,6 +110,9 @@ class HPCConfig:
         master = valores.get("AGROCHACO_HPC_MASTER", nodes[0]).strip()
         if master not in nodes:
             raise HPCConfigurationError("AGROCHACO_HPC_MASTER debe figurar en AGROCHACO_HPC_NODES")
+        node_kind = valores.get("AGROCHACO_HPC_NODE_KIND", cls.node_kind).strip().lower()
+        if node_kind not in {"virtual-container", "physical"}:
+            raise HPCConfigurationError("AGROCHACO_HPC_NODE_KIND debe ser virtual-container o physical")
         return cls(
             mode=mode,
             master=master,
@@ -130,6 +134,7 @@ class HPCConfig:
             cpu_units_per_node=_decimal(
                 valores, "AGROCHACO_HPC_CPU_UNITS_PER_NODE", cls.cpu_units_per_node
             ),
+            node_kind=node_kind,
         )
 
     def leer_slots(self) -> dict[str, int]:
@@ -379,13 +384,20 @@ class HPCPlan:
     output_path: Path | None = None
     hostfile_path: Path | None = None
 
-    def entorno(self, placement: list[dict[str, Any]] | None = None) -> dict[str, Any]:
-        consistencia = placement_consistente(placement, self.planned_processes)
-        observados = (
-            sorted({p["host"] for p in placement if p.get("host")})
-            if consistencia
+    def entorno(
+        self,
+        placement: list[dict[str, Any]] | None = None,
+        observacion: dict[str, Any] | None = None,
+    ) -> dict[str, Any]:
+        preflight_ok = placement_consistente(placement, self.planned_processes)
+        preflight_hosts = (
+            sorted({p["host"] for p in placement or [] if p.get("host")})
+            if preflight_ok
             else []
         )
+        hosts = list(observacion["hosts"]) if observacion else []
+        ranks = list(observacion["ranks"]) if observacion else []
+        coherente = bool(hosts) and all(host in self.planned_nodes for host in hosts)
         planificacion = {
             "processes": self.planned_processes,
             "threads": self.planned_threads,
@@ -402,12 +414,14 @@ class HPCPlan:
                 for nodo, cantidad in self.distribution.items()
             },
         }
-        observacion = {
-            "placementObserved": bool(observados),
-            "consistent": consistencia,
-            "hosts": observados,
-            "ranks": placement or [],
-            "source": "mpi_probe",
+        observado = {
+            "placementObserved": bool(hosts),
+            "consistent": coherente,
+            "hosts": hosts,
+            "ranks": ranks,
+            "source": "motor" if observacion else None,
+            "identitySource": "MPI_Get_processor_name" if observacion else None,
+            "nodeKind": self.config.node_kind,
         }
         return {
             "mode": "distributed",
@@ -421,15 +435,23 @@ class HPCPlan:
             "effective": {
                 "processes": self.planned_processes,
                 "threads": self.planned_threads,
-                "nodes": observados,
-                "nodeCount": max(1, len(observados)),
+                "nodes": hosts,
+                "nodeCount": len(hosts) if hosts else 1,
+                "nodeCountSource": "motor" if hosts else "sin-evidencia",
                 "slots": dict(self.slots),
                 "cpuBudget": self.cpu_budget,
             },
-            "observed": observacion,
-            "placementObserved": observacion["placementObserved"],
-            "observedHosts": observados,
-            "observedRanks": placement or [],
+            "preflight": {
+                "consistent": preflight_ok,
+                "hosts": preflight_hosts,
+                "ranks": placement or [],
+                "source": "mpi_probe_preflight",
+                "isSimulationEvidence": False,
+            },
+            "observed": observado,
+            "placementObserved": observado["placementObserved"],
+            "observedHosts": hosts,
+            "observedRanks": ranks,
             "master": self.config.master,
             "hostfile": str(self.config.hostfile_remote),
             "ssh": {
@@ -443,7 +465,9 @@ class HPCPlan:
         }
 
 
-def entorno_local(config_dict: Mapping[str, Any]) -> dict[str, Any]:
+def entorno_local(
+    config_dict: Mapping[str, Any], observacion: dict[str, Any] | None = None
+) -> dict[str, Any]:
     engine = str(config_dict.get("engine", "secuencial")).lower()
     procesos = 1
     hilos = 1
@@ -454,6 +478,8 @@ def entorno_local(config_dict: Mapping[str, Any]) -> dict[str, Any]:
     elif engine == "hibrido":
         procesos = int(config_dict.get("mpiProcesses") or 1)
         hilos = int(config_dict.get("openmpThreads") or 1)
+    hosts = list(observacion["hosts"]) if observacion else []
+    ranks = list(observacion["ranks"]) if observacion else []
     recursos = {"processes": procesos, "threads": hilos, "nodes": 1}
     return {
         "mode": "local",
@@ -462,20 +488,30 @@ def entorno_local(config_dict: Mapping[str, Any]) -> dict[str, Any]:
         "planned": dict(recursos),
         "effective": {
             **recursos,
-            "nodes": [],
-            "nodeCount": 1,
-            "nodeNamesAvailable": False,
+            "nodes": hosts,
+            "nodeCount": len(hosts) if hosts else 1,
+            "nodeCountSource": "motor" if hosts else "sin-evidencia",
+            "nodeNamesAvailable": bool(hosts),
         },
-        "observed": {
-            "placementObserved": False,
+        "preflight": {
             "consistent": False,
             "hosts": [],
             "ranks": [],
             "source": None,
+            "isSimulationEvidence": False,
         },
-        "placementObserved": False,
-        "observedHosts": [],
-        "observedRanks": [],
+        "observed": {
+            "placementObserved": bool(hosts),
+            "consistent": bool(hosts),
+            "hosts": hosts,
+            "ranks": ranks,
+            "source": "motor" if observacion else None,
+            "identitySource": "MPI_Get_processor_name" if observacion else None,
+            "nodeKind": "local-process",
+        },
+        "placementObserved": bool(hosts),
+        "observedHosts": hosts,
+        "observedRanks": ranks,
         "master": None,
         "hostfile": None,
         "ssh": None,
@@ -507,6 +543,54 @@ def parsear_placement(texto: str) -> list[dict[str, Any]]:
             }
         )
     return hallazgos
+
+
+def _lista_nombres(valor: Any) -> list[str]:
+    if not isinstance(valor, list):
+        return []
+    return [str(elemento).strip() for elemento in valor if str(elemento).strip()]
+
+
+def observacion_motor(output_data: Mapping[str, Any] | None) -> dict[str, Any] | None:
+    """Extrae la identidad de nodos informada por la propia ejecución del motor."""
+    config = (output_data or {}).get("config") or {}
+    if not isinstance(config, Mapping):
+        return None
+    hosts = sorted(set(_lista_nombres(config.get("observedNodeNames"))))
+    ranks = _lista_nombres(config.get("rankNodeNames"))
+    if not hosts and not ranks:
+        return None
+    return {
+        "hosts": hosts,
+        "ranks": ranks,
+        "nodesCount": config.get("nodesCount"),
+        "mpiProcesses": config.get("mpiProcesses"),
+    }
+
+
+def validar_observacion_motor(
+    observacion: dict[str, Any] | None, procesos_esperados: int
+) -> dict[str, Any]:
+    """Exige evidencia interna coherente; la sonda previa no puede sustituirla."""
+    if not observacion:
+        raise HPCConfigurationError("El motor no informó nodos observados durante la simulación")
+    hosts = observacion.get("hosts") or []
+    ranks = observacion.get("ranks") or []
+    if not hosts or not ranks:
+        raise HPCConfigurationError("La observación del motor está incompleta")
+    if len(ranks) != procesos_esperados:
+        raise HPCConfigurationError(
+            f"El motor informó {len(ranks)} ranks pero el plan válido era {procesos_esperados}"
+        )
+    if set(ranks) != set(hosts):
+        raise HPCConfigurationError("Los nombres por rank y los nodos únicos del motor difieren")
+    declarados = observacion.get("nodesCount")
+    if declarados is not None and int(declarados) != len(hosts):
+        raise HPCConfigurationError("nodesCount del motor contradice sus nodos observados")
+    declarados_procesos = observacion.get("mpiProcesses")
+    if declarados_procesos is not None and int(declarados_procesos) != procesos_esperados:
+        raise HPCConfigurationError("mpiProcesses del motor contradice el plan validado")
+    return observacion
 
 
 class HPCClusterLauncher:

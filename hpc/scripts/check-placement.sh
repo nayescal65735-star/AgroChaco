@@ -4,6 +4,8 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "$SCRIPT_DIR/common.sh"
 
+contenido_hostfile="$(master_exec "cat \"$HOSTFILE\"")"
+
 declare -A slots_por_nodo
 while read -r nodo valor || [[ -n "${nodo:-}" ]]; do
     [[ -z "${nodo:-}" || "$nodo" == \#* ]] && continue
@@ -17,7 +19,7 @@ while read -r nodo valor || [[ -n "${nodo:-}" ]]; do
         exit 1
     fi
     slots_por_nodo["$nodo"]="$slots"
-done < "$HOSTFILE"
+done <<< "$contenido_hostfile"
 
 salida="$(master_exec "mpirun -np $NP --hostfile $HOSTFILE /opt/agrochaco/bin/mpi_probe")"
 printf '%s\n' "$salida"

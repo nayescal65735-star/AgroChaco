@@ -144,6 +144,18 @@ std::string JsonSerializer::serializeConfig(const SimulationConfig& config) {
     if (config.nodesCount.has_value()) {
         ss << ",\"nodesCount\": " << config.nodesCount.value();
     }
+    ss << ",\"observedNodeNames\": [";
+    for (size_t i = 0; i < config.observedNodeNames.size(); ++i) {
+        if (i != 0) ss << ",";
+        ss << "\"" << escapeJson(config.observedNodeNames[i]) << "\"";
+    }
+    ss << "]";
+    ss << ",\"rankNodeNames\": [";
+    for (size_t i = 0; i < config.rankNodeNames.size(); ++i) {
+        if (i != 0) ss << ",";
+        ss << "\"" << escapeJson(config.rankNodeNames[i]) << "\"";
+    }
+    ss << "]";
     ss << ",\"createdAt\": \"" << escapeJson(config.createdAt) << "\"}";
     return ss.str();
 }
@@ -189,6 +201,18 @@ std::string JsonSerializer::serializeResult(const SimulationResult& result, bool
     if (result.config.nodesCount.has_value()) {
         ss << indent2 << "\"nodesCount\": " << result.config.nodesCount.value() << "," << nl;
     }
+    ss << indent2 << "\"observedNodeNames\": [";
+    for (size_t i = 0; i < result.config.observedNodeNames.size(); ++i) {
+        if (i != 0) ss << ",";
+        ss << "\"" << escapeJson(result.config.observedNodeNames[i]) << "\"";
+    }
+    ss << "]," << nl;
+    ss << indent2 << "\"rankNodeNames\": [";
+    for (size_t i = 0; i < result.config.rankNodeNames.size(); ++i) {
+        if (i != 0) ss << ",";
+        ss << "\"" << escapeJson(result.config.rankNodeNames[i]) << "\"";
+    }
+    ss << "]," << nl;
     ss << indent2 << "\"createdAt\": \"" << escapeJson(result.config.createdAt) << "\"" << nl;
     ss << indent << "}," << nl;
 

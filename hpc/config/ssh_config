@@ -3,6 +3,7 @@ Host agrochaco-master agrochaco-worker1 agrochaco-worker2
     IdentityFile /home/hpcuser/.ssh/id_ed25519
     IdentitiesOnly yes
     BatchMode yes
+    PreferredAuthentications publickey
     ConnectTimeout 5
     StrictHostKeyChecking yes
     UserKnownHostsFile ~/.ssh/known_hosts

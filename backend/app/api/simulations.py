@@ -133,10 +133,11 @@ class SimulationCreate(BaseModel):
 
     @model_validator(mode="after")
     def validate_engine_parameters(self):
-        allowed_workers = {2, 4, 8, 16}
+        allowed_threads = {2, 4, 8, 16}
+        allowed_workers = {2, 3, 4, 8, 16}
 
         if self.engine in ("openmp", "hibrido"):
-            if self.openmpThreads not in allowed_workers:
+            if self.openmpThreads not in allowed_threads:
                 raise ValueError(
                     "OpenMP requiere 2, 4, 8 o 16 hilos."
                 )
@@ -144,13 +145,13 @@ class SimulationCreate(BaseModel):
         if self.engine in ("mpi", "hibrido"):
             if self.mpiProcesses not in allowed_workers:
                 raise ValueError(
-                    "MPI requiere 2, 4, 8 o 16 procesos."
+                    "MPI requiere 2, 3, 4, 8 o 16 procesos."
                 )
 
         if self.engine in ("mpi", "hibrido"):
-            if self.nodesCount not in {1, 2, 4}:
+            if self.nodesCount not in {1, 2, 3, 4}:
                 raise ValueError(
-                    "La cantidad de nodos debe ser 1, 2 o 4."
+                    "La cantidad de nodos debe ser 1, 2, 3 o 4."
                 )
 
         return self

@@ -51,9 +51,9 @@ export function NewSimulation() {
 
   // HPC config
   const [engine, setEngine] = useState<SimulationEngine>('hibrido');
-  const [openmpThreads, setOpenmpThreads] = useState(8);
-  const [mpiProcesses, setMpiProcesses] = useState(4);
-  const [nodesCount, setNodesCount] = useState(4);
+  const [openmpThreads, setOpenmpThreads] = useState(2);
+  const [mpiProcesses, setMpiProcesses] = useState(3);
+  const [nodesCount, setNodesCount] = useState(3);
 
   const selectedZone = GRAN_CHACO_ZONES.find((z) => z.id === zone)!;
   const selectedSoil = SOIL_INFOS.find((s) => s.id === soilType)!;
@@ -544,6 +544,7 @@ export function NewSimulation() {
                       onChange={(e) => setMpiProcesses(Number(e.target.value))}
                     >
                       <option value={2}>2 procesos</option>
+                      <option value={3}>3 procesos</option>
                       <option value={4}>4 procesos</option>
                       <option value={8}>8 procesos</option>
                       <option value={16}>16 procesos</option>
@@ -552,7 +553,7 @@ export function NewSimulation() {
 
                   <div className="form-group" style={{ margin: 0 }}>
                     <label className="form-label" htmlFor="sim-nodes">
-                      Particiones lógicas (metadato)
+                      Nodos solicitados
                     </label>
                     <select
                       id="sim-nodes"
@@ -560,12 +561,13 @@ export function NewSimulation() {
                       value={nodesCount}
                       onChange={(e) => setNodesCount(Number(e.target.value))}
                     >
-                      <option value={1}>1 (procesos locales)</option>
-                      <option value={2}>2 (sin nodos físicos)</option>
-                      <option value={4}>4 (sin nodos físicos)</option>
+                      <option value={1}>1 nodo</option>
+                      <option value={2}>2 nodos</option>
+                      <option value={3}>3 nodos</option>
+                      <option value={4}>4 nodos</option>
                     </select>
                     <span className="form-hint">
-                      El backend ejecuta MPI en una única máquina; este valor se conserva como metadato de configuración.
+                      La ejecución depende de los recursos disponibles en el backend. El clúster del laboratorio dispone de tres nodos virtuales alojados en una máquina física.
                     </span>
                   </div>
                 </>

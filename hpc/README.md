@@ -9,8 +9,8 @@ Esta pila es independiente de `docker-compose.yml`. No publica puertos y no mont
 - Imagen `agrochaco-hpc:local`, construida desde `hpc/Dockerfile` con contexto la raíz del repositorio.
 - Red bridge interna `agrochaco_hpc_net`, con DNS de Docker por `hostname` y `container_name`.
 - Usuario no root `hpcuser` (uid/gid 10001). `sshd` arranca como root y las ejecuciones MPI se lanzan con `docker exec -u hpcuser`.
-- Clave Ed25519 generada en el arranque del master. La clave privada vive sólo en el volumen `agrochaco_hpc_private_keys`, montado en el master y, desde FASE 8B, de sólo lectura en el worker del stack principal.
- La clave pública y un `known_hosts` aprovisionado desde la clave host Ed25519 compartida se publican en `agrochaco_hpc_public_keys`. No hay claves privadas versionadas y SSH usa `StrictHostKeyChecking=yes`.
+- Cada nodo genera en el arranque su propia clave Ed25519 de usuario y de host mediante `provision-ssh.sh`. Las claves privadas viven en volúmenes separados por nodo (`agrochaco_hpc_private_keys`, `agrochaco_hpc_worker1_private`, `agrochaco_hpc_worker2_private` y los de hostkeys); el worker del stack principal sólo monta la clave privada del master en modo `ro`.
+  Sólo las claves `.pub` se publican en `agrochaco_hpc_public_keys`; de ahí se construyen `authorized_keys` y `known_hosts` con las tres identidades. No hay claves privadas versionadas, SSH usa `StrictHostKeyChecking=yes` y las 9 combinaciones origin→destino autentican por clave pública.
 - Resultados del clúster en el volumen nuevo `agrochaco_hpc_results_data`, montado en `/opt/agrochaco/results`.
 - Hostfile explícito en `hpc/config/hostfile`, montado de sólo lectura en `/opt/agrochaco/config/hostfile`.
 - Sonda `mpi_probe` compilada con `mpicxx` para comprobar rank y hostname reales.
@@ -24,7 +24,7 @@ Los tres contenedores comparten el mismo kernel, CPU, memoria, interfaces y relo
 - Un fallo físico, de kernel o de fuente del anfitrión afecta a los tres contenedores.
 - En tres computadoras físicas habría tres kernels, NICs y memorias independientes, y haría falta distribuir claves, hostfile, imágenes y montajes con un orquestador real.
 
-Además, el motor C++ fija `nodesCount = 1` en `main_mpi.cpp` y `main_hybrid.cpp`. Ese valor es parte del modelo actual y no se modifica en esta fase: la distribución MPI es real, pero el campo reportado por el motor sigue siendo 1.
+El motor C++ obtiene la identidad real de cada rank con `MPI_Get_processor_name` y la difunde con `MPI_Allgather`. `nodesCount` se calcula a partir de los nombres únicos observados y se serializa como `observedNodeNames` y `rankNodeNames` en el JSON. En la ejecución local con `mpirun -np 3` sobre una sola máquina, el valor observado es 1; en el clúster de tres contenedores, son 3 hosts virtuales. Estos nombres identifican nodos virtuales MPI, no computadoras físicas independientes.
 
 ## Requisitos previos
 
@@ -117,7 +117,7 @@ docker exec -u hpcuser -e HOME=/home/hpcuser agrochaco-master bash -lc 'ssh agro
 docker exec agrochaco-worker1 bash -lc 'mpirun --version'
 ```
 
-Si `check-ssh.sh` falla, comprobar que el master haya escrito la clave pública y que los workers estén en `agrochaco_hpc_net`. Si `check-placement.sh` falla, revisar slots del hostfile y que `HPC_NP` no supere la suma de slots.
+Si `check-ssh.sh` falla, revisar los logs de `provision-ssh.sh` en los tres nodos, que las claves públicas estén en `/opt/hpc/public/users` y `/opt/hpc/public/hosts`, y que los workers estén en `agrochaco_hpc_net`. Si `check-placement.sh` falla, revisar slots del hostfile y que `HPC_NP` no supere la suma de slots.
 
 ## Integración con FastAPI y el worker asíncrono
 

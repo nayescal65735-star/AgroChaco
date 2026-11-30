@@ -19,3 +19,7 @@ motor/bin/*
 results/*
 backups/*
 **/.DS_Store
+
+motor/build
+
+motor/bin

@@ -151,10 +151,25 @@ def verify_effective_resources(data, label, engine, processes=None, threads=None
             int(config.get("openmpThreads", -1)) == threads,
             f"openmpThreads={config.get('openmpThreads')}",
         )
+    observados = config.get("observedNodeNames") or []
+    por_rank = config.get("rankNodeNames") or []
+    if processes is not None:
+        ok &= check(
+            f"Ranks observados {label}",
+            len(por_rank) == processes,
+            f"rankNodeNames={len(por_rank)} procesos={processes}",
+        )
+    nodos_observados = len(set(str(nodo) for nodo in observados))
+    esperados = max(1, nodos_observados)
+    ok &= check(
+        f"Nodos observados {label}",
+        nodos_observados == 0 or len(observados) == nodos_observados,
+        f"observedNodeNames={observados}",
+    )
     ok &= check(
         f"Nodos efectivos {label}",
-        int(config.get("nodesCount", -1)) == 1,
-        f"nodesCount={config.get('nodesCount')}",
+        int(config.get("nodesCount", -1)) == esperados,
+        f"nodesCount={config.get('nodesCount')} observados={esperados}",
     )
     if engine == "secuencial":
         ok &= check(

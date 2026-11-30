@@ -24,12 +24,13 @@ COPY motor/ /opt/agrochaco/motor/
 COPY hpc/mpi_probe.cpp /opt/agrochaco/hpc/mpi_probe.cpp
 COPY hpc/config/ssh_config /etc/agrochaco/ssh_config
 COPY hpc/scripts/entrypoint.sh /usr/local/bin/hpc-entrypoint
+COPY hpc/scripts/provision-ssh.sh /usr/local/bin/hpc-provision-ssh
 COPY hpc/scripts/remote-launch.sh /opt/agrochaco/bin/remote-launch
 COPY hpc/scripts/remote-cancel.sh /opt/agrochaco/bin/remote-cancel
 COPY hpc/scripts/rank-wrapper.sh /opt/agrochaco/bin/rank-wrapper
 
-RUN printf '\nPermitRootLogin no\nPasswordAuthentication no\nKbdInteractiveAuthentication no\nPubkeyAuthentication yes\nAllowUsers hpcuser\nUsePAM no\n' >> /etc/ssh/sshd_config \
-    && chmod 755 /usr/local/bin/hpc-entrypoint /opt/agrochaco/bin/remote-launch /opt/agrochaco/bin/remote-cancel /opt/agrochaco/bin/rank-wrapper \
+RUN printf '\nHostKey /etc/ssh/ssh_host_ed25519_key\nPermitRootLogin no\nPasswordAuthentication no\nKbdInteractiveAuthentication no\nPubkeyAuthentication yes\nAuthorizedKeysFile .ssh/authorized_keys\nAllowUsers hpcuser\nUsePAM no\n' >> /etc/ssh/sshd_config \
+    && chmod 755 /usr/local/bin/hpc-entrypoint /usr/local/bin/hpc-provision-ssh /opt/agrochaco/bin/remote-launch /opt/agrochaco/bin/remote-cancel /opt/agrochaco/bin/rank-wrapper \
     && cmake -S /opt/agrochaco/motor -B /opt/agrochaco/motor/build -DCMAKE_BUILD_TYPE=Release \
     && cmake --build /opt/agrochaco/motor/build --parallel "${BUILD_PARALLEL}" \
     && test -x /opt/agrochaco/motor/bin/agrochaco_mpi \

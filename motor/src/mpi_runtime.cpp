@@ -1,5 +1,8 @@
 #include "agrochaco/mpi_runtime.hpp"
 #include "agrochaco/json_serializer.hpp"
+#include <algorithm>
+#include <cstring>
+#include <set>
 #include <stdexcept>
 #include <string>
 
@@ -9,6 +12,51 @@ static void checkMpiCall(int code, const char* operation) {
     if (code != MPI_SUCCESS) {
         throw std::runtime_error(std::string("Fallo MPI en ") + operation);
     }
+}
+
+MpiNodeIdentity gatherProcessorNames(MPI_Comm comm, int rank, int processCount) {
+    (void)rank;
+
+    int commSize = 0;
+    checkMpiCall(MPI_Comm_size(comm, &commSize), "MPI_Comm_size(processor names)");
+    if (commSize != processCount) {
+        throw std::runtime_error("El tamaño observado del communicator no coincide con los procesos declarados");
+    }
+
+    char processorName[MPI_MAX_PROCESSOR_NAME]{};
+    int nameLength = 0;
+    checkMpiCall(MPI_Get_processor_name(processorName, &nameLength), "MPI_Get_processor_name");
+    if (nameLength <= 0 || nameLength >= MPI_MAX_PROCESSOR_NAME) {
+        throw std::runtime_error("MPI_Get_processor_name devolvió un nombre inválido");
+    }
+
+    std::vector<char> local(MPI_MAX_PROCESSOR_NAME, '\0');
+    std::memcpy(local.data(), processorName, static_cast<size_t>(nameLength));
+
+    std::vector<char> gathered(static_cast<size_t>(commSize) * MPI_MAX_PROCESSOR_NAME, '\0');
+    checkMpiCall(
+        MPI_Allgather(
+            local.data(), MPI_MAX_PROCESSOR_NAME, MPI_CHAR,
+            gathered.data(), MPI_MAX_PROCESSOR_NAME, MPI_CHAR, comm
+        ),
+        "MPI_Allgather(processor names)"
+    );
+
+    MpiNodeIdentity identity;
+    identity.rankNames.reserve(static_cast<size_t>(commSize));
+    for (int i = 0; i < commSize; ++i) {
+        const char* inicio = gathered.data() + static_cast<size_t>(i) * MPI_MAX_PROCESSOR_NAME;
+        std::string nombre(inicio);
+        nombre.erase(nombre.find_last_not_of(" \t\r\n") + 1);
+        if (nombre.empty()) {
+            throw std::runtime_error("Uno de los ranks no informó nombre de procesador");
+        }
+        identity.rankNames.push_back(nombre);
+    }
+
+    std::set<std::string> unicos(identity.rankNames.begin(), identity.rankNames.end());
+    identity.uniqueNames.assign(unicos.begin(), unicos.end());
+    return identity;
 }
 
 int broadcastDecision(MPI_Comm comm, int rank, int rootDecision) {

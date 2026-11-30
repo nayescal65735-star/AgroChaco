@@ -4,18 +4,15 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "$SCRIPT_DIR/common.sh"
 
-for node in "${NODES[@]}"; do
-    actual="$(master_exec "ssh '$node' hostname")"
-    if [[ "$actual" != "$node" ]]; then
-        echo "[ssh] ERROR: esperado $node, obtenido $actual" >&2
-        exit 1
-    fi
-    echo "[ssh] master -> $node OK"
+for origen in "${NODES[@]}"; do
+    for destino in "${NODES[@]}"; do
+        actual="$(node_exec "$origen" "ssh '$destino' hostname")"
+        if [[ "$actual" != "$destino" ]]; then
+            echo "[ssh] ERROR: $origen -> $destino esperaba $destino, obtenido $actual" >&2
+            exit 1
+        fi
+        echo "[ssh] $origen -> $destino OK"
+    done
 done
 
-actual="$(node_exec "$WORKER1" "ssh '$WORKER2' hostname")"
-if [[ "$actual" != "$WORKER2" ]]; then
-    echo "[ssh] ERROR: worker1 -> worker2 obtuvo $actual" >&2
-    exit 1
-fi
-echo "[ssh] worker1 -> $WORKER2 OK"
+echo "[ssh] Las 9 combinaciones entre nodos autentican por clave pública"

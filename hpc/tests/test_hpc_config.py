@@ -31,7 +31,12 @@ class ConfiguracionHPC(unittest.TestCase):
         self.assertNotIn("postgres_data", texto)
         self.assertNotIn("- results_data:", texto)
         self.assertIn("hpc_private_keys:/opt/hpc/private", texto)
-        self.assertIn("hpc_public_keys:/opt/hpc/public:ro", texto)
+        self.assertIn("hpc_public_keys:/opt/hpc/public", texto)
+        self.assertNotIn("hpc_public_keys:/opt/hpc/public:ro", texto)
+        self.assertIn("hpc_worker1_private:/opt/hpc/private", texto)
+        self.assertIn("hpc_worker2_private:/opt/hpc/private", texto)
+        self.assertIn("hpc_worker1_hostkeys:/opt/hpc/hostkeys", texto)
+        self.assertIn("hpc_worker2_hostkeys:/opt/hpc/hostkeys", texto)
         self.assertIn("hpc_results_data:/opt/agrochaco/results", texto)
 
     def test_limites_ajustables(self):
@@ -79,6 +84,7 @@ class ConfiguracionHPC(unittest.TestCase):
         requeridos = (
             "common.sh",
             "entrypoint.sh",
+            "provision-ssh.sh",
             "build.sh",
             "up.sh",
             "check-dns.sh",
@@ -109,19 +115,32 @@ class ConfiguracionHPC(unittest.TestCase):
                 self.assertNotIn(b"\r", ruta.read_bytes(), str(ruta))
 
     def test_aprovisionamiento_ssh_sin_claves_versionadas(self):
-        texto = _texto(SCRIPTS / "entrypoint.sh")
-        self.assertIn("ssh-keygen -q -t ed25519", texto)
-        self.assertIn("wait_for_public_key", texto)
-        self.assertIn("/usr/sbin/sshd", texto)
-        self.assertIn("exec su -s /bin/bash", texto)
-        self.assertIn("$PRIVATE_DIR/id_ed25519", texto)
+        entrada = _texto(SCRIPTS / "entrypoint.sh")
+        self.assertIn("/usr/local/bin/hpc-provision-ssh", entrada)
+        self.assertIn("/usr/sbin/sshd", entrada)
+        self.assertIn("exec su -s /bin/bash", entrada)
+        self.assertNotIn("wait_for_public_key", entrada)
+
+        provision = _texto(SCRIPTS / "provision-ssh.sh")
+        for token in (
+            "ssh-keygen -q -t ed25519",
+            "flock 9",
+            "flock 8",
+            "$USERS_DIR/$NODE.pub",
+            "$HOSTS_DIR/$NODE.pub",
+            "$PUBLIC_DIR/authorized_keys",
+            "$PUBLIC_DIR/known_hosts",
+            "chmod 600 \"$SSH_DIR/id_ed25519\"",
+            "chmod 700 \"$SSH_DIR\"",
+        ):
+            self.assertIn(token, provision)
         self.assertEqual(list(HPC.rglob("id_ed25519*")), [])
         self.assertEqual(list(HPC.rglob("id_rsa*")), [])
 
     def test_verificaciones_y_ejecucion(self):
         contenidos = {
             "check-dns.sh": ("getent hosts", "hostname"),
-            "check-ssh.sh": ("ssh '$node' hostname", "worker1"),
+            "check-ssh.sh": ("for origen in \"${NODES[@]}\"", "ssh '$destino' hostname", "9 combinaciones"),
             "check-versions.sh": (
                 "gcc --version",
                 "g++ --version",
@@ -157,7 +176,8 @@ class ConfiguracionHPC(unittest.TestCase):
             "./scripts/run-hybrid.sh",
             "sin `-v`",
             "FASE 8B",
-            "nodesCount = 1",
+            "observedNodeNames",
+            "nodos virtuales",
         ):
             self.assertIn(token, texto)
 
@@ -176,26 +196,37 @@ class ConfiguracionHPC(unittest.TestCase):
 class Correcciones8B1(unittest.TestCase):
     def test_ssh_exige_known_hosts_aprovisionado(self):
         ssh_config = _texto(HPC / "config/ssh_config")
-        entrada = _texto(SCRIPTS / "entrypoint.sh")
+        provision = _texto(SCRIPTS / "provision-ssh.sh")
         self.assertIn("StrictHostKeyChecking yes", ssh_config)
         self.assertIn("UserKnownHostsFile ~/.ssh/known_hosts", ssh_config)
+        self.assertIn("PreferredAuthentications publickey", ssh_config)
         self.assertNotIn("StrictHostKeyChecking no", ssh_config)
         self.assertNotIn("UserKnownHostsFile /dev/null", ssh_config)
-        self.assertIn("ssh_host_ed25519_key", entrada)
-        self.assertIn("$PUBLIC_DIR/known_hosts", entrada)
-        self.assertIn('ssh-keygen -q -t ed25519', entrada)
+        self.assertIn("ssh_host_ed25519_key", provision)
+        self.assertIn("$PUBLIC_DIR/known_hosts", provision)
+        self.assertIn("ssh-keygen -q -t ed25519", provision)
+        self.assertIn("El acceso SSH como root está prohibido", provision)
 
     def test_worker_monta_known_hosts_y_clave_publica(self):
         texto = _texto(BRIDGE)
         self.assertIn("AGROCHACO_HPC_KNOWN_HOSTS", texto)
         self.assertIn("agrochaco_hpc_public_keys:/opt/hpc/public:ro", texto)
         self.assertIn("AGROCHACO_HPC_CPU_UNITS_PER_NODE", texto)
+        self.assertIn("AGROCHACO_HPC_NODE_KIND", texto)
+        self.assertNotIn("agrochaco_hpc_worker1_private", texto)
+        self.assertNotIn("agrochaco_hpc_worker2_private", texto)
 
-    def test_hostkeys_se_comparten_entre_nodos(self):
+    def test_hostkeys_y_claves_privadas_son_por_nodo(self):
         texto = _texto(COMPOSE)
         self.assertIn("hpc_host_keys:/opt/hpc/hostkeys", texto)
+        self.assertIn("hpc_worker1_hostkeys:/opt/hpc/hostkeys", texto)
+        self.assertIn("hpc_worker2_hostkeys:/opt/hpc/hostkeys", texto)
+        self.assertIn("hpc_private_keys:/opt/hpc/private", texto)
+        self.assertIn("hpc_worker1_private:/opt/hpc/private", texto)
+        self.assertIn("hpc_worker2_private:/opt/hpc/private", texto)
         self.assertIn("HPC_CPUS_PER_NODE", texto)
-        self.assertIn("hpc_host_keys:", texto)
+        self.assertIn("AGROCHACO_HPC_NODE", texto)
+        self.assertIn("agrochaco-master,agrochaco-worker1,agrochaco-worker2", texto)
 
     def test_remote_launch_sin_probe_incompatible(self):
         remoto = _texto(SCRIPTS / "remote-launch.sh")
@@ -208,6 +239,21 @@ class Correcciones8B1(unittest.TestCase):
         self.assertEqual(envoltorio.strip().splitlines()[-1], 'exec "$@"')
         self.assertNotIn("MPI_Init", envoltorio)
         self.assertNotIn("mpi_probe", envoltorio)
+
+    def test_motor_reporta_nodos_observados_por_mpi(self):
+        runtime = _texto(RAIZ / "motor/src/mpi_runtime.cpp")
+        types = _texto(RAIZ / "motor/include/agrochaco/types.hpp")
+        serializer = _texto(RAIZ / "motor/src/json_serializer.cpp")
+        for archivo in (RAIZ / "motor/src/main_mpi.cpp", RAIZ / "motor/src/main_hybrid.cpp"):
+            texto = _texto(archivo)
+            self.assertIn("gatherProcessorNames", texto, str(archivo))
+            self.assertIn("observedNodeNames", texto, str(archivo))
+            self.assertNotIn("nodesCount = 1", texto, str(archivo))
+        for token in ("MPI_Get_processor_name", "MPI_Allgather"):
+            self.assertIn(token, runtime)
+        for token in ("observedNodeNames", "rankNodeNames"):
+            self.assertIn(token, types)
+            self.assertIn(token, serializer)
 
     def test_placement_respeta_cuota_por_nodo(self):
         texto = _texto(SCRIPTS / "check-placement.sh")

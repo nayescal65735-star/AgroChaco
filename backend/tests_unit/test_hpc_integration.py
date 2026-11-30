@@ -13,6 +13,7 @@ from unittest.mock import MagicMock, patch
 from uuid import uuid4
 
 BACKEND_DIR = Path(__file__).resolve().parents[1]
+BRIDGE = BACKEND_DIR.parent / "docker-compose.hpc-bridge.yml"
 if str(BACKEND_DIR) not in sys.path:
     sys.path.insert(0, str(BACKEND_DIR))
 
@@ -22,7 +23,9 @@ from app.services.hpc_service import (
     HPCClusterLauncher,
     HPCConfig,
     HPCConfigurationError,
+    observacion_motor,
     parsear_placement,
+    validar_observacion_motor,
 )
 from app.services.motor_service import MotorService
 from app.workers.simulation_worker import SimulationWorker
@@ -43,7 +46,16 @@ CONFIG_HIBRIDA = {
     "openmpThreads": 2,
 }
 
+NODOS_OBSERVADOS = list(HPCConfig().nodes)
+
 SALIDA_OK = {
+    "config": {
+        "engine": "mpi",
+        "mpiProcesses": 3,
+        "nodesCount": 3,
+        "observedNodeNames": NODOS_OBSERVADOS,
+        "rankNodeNames": NODOS_OBSERVADOS,
+    },
     "status": "completed",
     "averageCWSI": 0.2,
     "timelineData": [{"cwsi": 0.3, "soilMoisture": 18.0}],
@@ -170,22 +182,47 @@ class TestConfiguracionHPC(unittest.TestCase):
         with self.assertRaises(HPCConfigurationError):
             config.validar({**CONFIG_HIBRIDA, "mpiProcesses": 4})
 
-    def test_entorno_no_declara_nodos_sin_placement(self) -> None:
+    def test_entorno_no_declara_nodos_sin_observacion_del_motor(self) -> None:
         plan = self.config.validar(CONFIG_MPI)
-        sin_evidencia = plan.entorno([])
+        placement = [
+            {"rank": 0, "size": 3, "host": "agrochaco-master"},
+            {"rank": 1, "size": 3, "host": "agrochaco-worker1"},
+            {"rank": 2, "size": 3, "host": "agrochaco-worker2"},
+        ]
+        sin_evidencia = plan.entorno(placement)
         self.assertEqual(sin_evidencia["planned"]["nodeCount"], 3)
         self.assertEqual(sin_evidencia["effective"]["nodes"], [])
         self.assertEqual(sin_evidencia["effective"]["nodeCount"], 1)
+        self.assertEqual(sin_evidencia["effective"]["nodeCountSource"], "sin-evidencia")
         self.assertFalse(sin_evidencia["observed"]["placementObserved"])
-        con_evidencia = plan.entorno(
-            [
-                {"rank": 0, "size": 3, "host": "agrochaco-master"},
-                {"rank": 1, "size": 3, "host": "agrochaco-worker1"},
-                {"rank": 2, "size": 3, "host": "agrochaco-worker2"},
-            ]
-        )
+        self.assertEqual(sin_evidencia["preflight"]["source"], "mpi_probe_preflight")
+        self.assertTrue(sin_evidencia["preflight"]["consistent"])
+        self.assertFalse(sin_evidencia["preflight"]["isSimulationEvidence"])
+
+        observacion = observacion_motor(SALIDA_OK)
+        con_evidencia = plan.entorno([], observacion)
         self.assertEqual(con_evidencia["effective"]["nodeCount"], 3)
-        self.assertTrue(con_evidencia["observed"]["consistent"])
+        self.assertEqual(con_evidencia["effective"]["nodes"], NODOS_OBSERVADOS)
+        self.assertEqual(con_evidencia["observed"]["source"], "motor")
+        self.assertEqual(con_evidencia["observed"]["nodeKind"], "virtual-container")
+        self.assertFalse(con_evidencia["preflight"]["consistent"])
+
+    def test_observacion_del_motor_debe_ser_coherente(self) -> None:
+        observacion = observacion_motor(SALIDA_OK)
+        self.assertIsNotNone(observacion)
+        self.assertEqual(validar_observacion_motor(observacion, 3), observacion)
+        with self.assertRaises(HPCConfigurationError):
+            validar_observacion_motor(observacion, 4)
+
+        incoherente = dict(SALIDA_OK)
+        incoherente["config"] = {**SALIDA_OK["config"], "nodesCount": 2}
+        with self.assertRaises(HPCConfigurationError):
+            validar_observacion_motor(observacion_motor(incoherente), 3)
+
+        sin_observacion = {"config": {"engine": "mpi"}, "status": "completed"}
+        self.assertIsNone(observacion_motor(sin_observacion))
+        with self.assertRaises(HPCConfigurationError):
+            validar_observacion_motor(None, 3)
 
     def test_preparar_exige_clave_privada(self) -> None:
         plan = self.config.validar(CONFIG_MPI)
@@ -198,6 +235,15 @@ class TestConfiguracionHPC(unittest.TestCase):
         self.known_hosts.unlink()
         with self.assertRaises(HPCConfigurationError):
             self.config.preparar(str(uuid4()), plan, CONFIG_MPI)
+
+    def test_puente_no_expone_claves_privadas_de_workers(self) -> None:
+        texto = BRIDGE.read_text(encoding="utf-8")
+        self.assertIn("agrochaco_hpc_private_keys:/opt/hpc/private:ro", texto)
+        self.assertIn("agrochaco_hpc_public_keys:/opt/hpc/public:ro", texto)
+        self.assertNotIn("agrochaco_hpc_worker1_private", texto)
+        self.assertNotIn("agrochaco_hpc_worker2_private", texto)
+        self.assertIn("AGROCHACO_HPC_NODE_KIND", texto)
+        self.assertIn("virtual-container", texto)
 
     def test_parsear_placement_no_inventa_hosts(self) -> None:
         texto = "rank=0 size=3 host=agrochaco-master\nrank=1 size=3 host=agrochaco-worker1\n"
@@ -319,8 +365,41 @@ class TestPersistenciaEfectiva(unittest.TestCase):
         self.assertEqual(datos["nodos"], 3)
         self.assertIn("distributed: 3P/2T/3N", guardar.call_args.kwargs["mensaje_evento"])
 
+    def test_motor_observa_un_nodo_y_la_sonda_no_puede_inventar_tres(self) -> None:
+        salida = dict(SALIDA_OK)
+        salida["config"] = {
+            **SALIDA_OK["config"],
+            "nodesCount": 1,
+            "observedNodeNames": [NODOS_OBSERVADOS[0]],
+            "rankNodeNames": [NODOS_OBSERVADOS[0]] * 3,
+        }
+        salida["executionEnvironment"] = {
+            "mode": "distributed",
+            "planned": {"processes": 3, "threads": 1},
+            "observed": {
+                "placementObserved": True,
+                "hosts": NODOS_OBSERVADOS,
+                "source": "mpi_probe_preflight",
+            },
+        }
+        resultado = {
+            "engine": "mpi",
+            "output_data": salida,
+            "archivo_detalle": "results/simulations/SIM-HPC.json",
+        }
+        with patch(
+            "app.services.motor_service.SimulationRepository.guardar_ejecucion_completa"
+        ) as guardar:
+            MotorService.persistir_resultados_en_db(
+                MagicMock(), "SIM-HPC", CONFIG_MPI, resultado, commit=False
+            )
+        datos = guardar.call_args.kwargs["datos_rendimiento"]
+        self.assertEqual(datos["nodos"], 1)
+        self.assertIn("1N", guardar.call_args.kwargs["mensaje_evento"])
+
     def test_sin_placement_no_persiste_multiples_nodos(self) -> None:
         salida = dict(SALIDA_OK)
+        salida["config"] = {"engine": "hibrido", "nodesCount": 3}
         salida["executionEnvironment"] = {
             "mode": "distributed",
             "requested": {"processes": 3, "threads": 2, "nodes": 3},
@@ -505,6 +584,49 @@ class TestWorkerDistribuido(unittest.TestCase):
             "No se pudo verificar la ubicación MPI; no se intentó ejecución local.",
         )
 
+    def test_motor_sin_nodos_observados_no_publica_resultado(self) -> None:
+        self._parchear_repositorio()
+        placement = (
+            "rank=0 size=3 host=agrochaco-master\n"
+            "rank=1 size=3 host=agrochaco-worker1\n"
+            "rank=2 size=3 host=agrochaco-worker2\n"
+        )
+        sonda = SimpleNamespace(returncode=0, stdout=placement, stderr="")
+
+        def crear_proceso(cmd, **_kwargs):
+            coincidencia = re.search(r"([^\s']+\.result\.json)", " ".join(str(a) for a in cmd))
+            salida = Path(coincidencia.group(1).strip("\"'"))
+            salida.write_text(
+                json.dumps({**SALIDA_OK, "config": {"engine": "mpi", "mpiProcesses": 3}}),
+                encoding="utf-8",
+            )
+            return FakeProcess()
+
+        with patch.object(
+            modulo_worker.subprocess, "run", return_value=sonda
+        ), patch.object(
+            modulo_worker.subprocess, "Popen", side_effect=crear_proceso
+        ), patch.object(
+            modulo_worker.os, "getpgid", return_value=999, create=True
+        ), patch.object(
+            self.worker, "_grupo_activo", return_value=False
+        ), patch.object(
+            self.worker, "_finalizar", return_value=self.job
+        ) as finalizar:
+            self.worker._procesar_trabajo(self.db, self.job)
+
+        destino = (
+            self.worker.results_root
+            / "results"
+            / "simulations"
+            / f"{self.job.simulacion_id}.json"
+        )
+        self.assertFalse(destino.exists())
+        self.assertIn(
+            "El motor no informó nodos observados coherentes",
+            finalizar.call_args.kwargs["error_message"],
+        )
+
     def test_timeout_y_cancelacion_terminan_remoto(self) -> None:
         self._parchear_repositorio()
         proc = FakeProcess()
@@ -556,11 +678,33 @@ class TestFormularioDistribuido(unittest.TestCase):
             "droughtScenario": "historico",
             "engine": "hibrido",
             "openmpThreads": 2,
-            "mpiProcesses": 3,
-            "nodesCount": 4,
+            "mpiProcesses": 5,
+            "nodesCount": 3,
         }
         with self.assertRaises(ValueError):
             SimulationCreate(**base)
+
+    def test_api_acepta_tres_procesos_y_tres_nodos_del_cluster(self) -> None:
+        base = {
+            "name": "Simulación HPC",
+            "zone": "yacuiba",
+            "zoneName": "Yacuiba",
+            "department": "Tarija",
+            "soilType": "franco_arenoso",
+            "cornVariety": "iniaf_h1",
+            "plantingDate": "2026-11-20",
+            "simulationDays": 30,
+            "gridConfig": GridConfig(rows=50, cols=50, cellSizeMeters=50),
+            "initialMoisturePercent": 18.0,
+            "droughtScenario": "historico",
+            "engine": "hibrido",
+            "openmpThreads": 2,
+            "mpiProcesses": 3,
+            "nodesCount": 3,
+        }
+        creada = SimulationCreate(**base)
+        self.assertEqual(creada.mpiProcesses, 3)
+        self.assertEqual(creada.nodesCount, 3)
 
 
 if __name__ == "__main__":

@@ -29,8 +29,10 @@ from app.services.hpc_service import (
     HPCPlan,
     NOMBRE_BINARIO,
     entorno_local,
+    observacion_motor,
     parsear_placement,
     placement_consistente,
+    validar_observacion_motor,
 )
 from app.services.motor_service import (
     MotorExecutionError,
@@ -58,6 +60,7 @@ MENSAJE_INICIO = "No se pudo iniciar el motor de simulación."
 MENSAJE_CONFIGURACION = "No se pudo preparar la configuración de la simulación."
 MENSAJE_HPC = "No se pudo preparar la ejecución distribuida; no se intentó ejecución local."
 MENSAJE_PLACEMENT = "No se pudo verificar la ubicación MPI; no se intentó ejecución local."
+MENSAJE_OBSERVACION = "El motor no informó nodos observados coherentes; no se aplicaron valores estimados."
 MENSAJE_INTERNO = "Se produjo un error interno durante la ejecución."
 
 ESTADO_SIMULACION_POR_TRABAJO = {
@@ -494,7 +497,25 @@ class SimulationWorker:
                     error_message=self._mensaje_publico(error, MENSAJE_SALIDA_INVALIDA),
                 )
 
-            entorno = plan.entorno(placement) if plan is not None else entorno_local(config_data)
+            observacion = observacion_motor(output_data)
+            if modo == "distributed" and plan is not None:
+                try:
+                    observacion = validar_observacion_motor(
+                        observacion, plan.planned_processes
+                    )
+                except HPCConfigurationError as error:
+                    logger.error("Observación MPI inválida en trabajo %s: %s", job_uuid, error)
+                    return self._finalizar(
+                        db,
+                        job_uuid,
+                        "failed",
+                        error_message=MENSAJE_OBSERVACION,
+                    )
+            entorno = (
+                plan.entorno(placement, observacion)
+                if plan is not None
+                else entorno_local(config_data, observacion)
+            )
             output_data = dict(output_data)
             output_data["executionEnvironment"] = entorno
 

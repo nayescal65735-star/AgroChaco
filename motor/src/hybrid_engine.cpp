@@ -68,7 +68,11 @@ SimulationResult HybridEngine::run() {
     result.config.engine = SimulationEngine::HIBRIDO;
     result.config.mpiProcesses = processCount;
     result.config.openmpThreads = threadCount;
-    result.config.nodesCount = 1;
+    result.config.observedNodeNames = config_.observedNodeNames;
+    result.config.rankNodeNames = config_.rankNodeNames;
+    result.config.nodesCount = static_cast<int>(
+        config_.observedNodeNames.empty() ? 1 : config_.observedNodeNames.size()
+    );
     result.status = "running";
     result.progressPercent = 0;
     result.currentDay = 0;

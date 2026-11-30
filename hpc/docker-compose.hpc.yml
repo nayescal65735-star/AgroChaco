@@ -31,6 +31,8 @@ services:
     hostname: agrochaco-master
     environment:
       HPC_ROLE: master
+      AGROCHACO_HPC_NODE: agrochaco-master
+      AGROCHACO_HPC_NODES: agrochaco-master,agrochaco-worker1,agrochaco-worker2
       HPC_NP: ${HPC_NP:-3}
       HPC_THREADS: ${HPC_THREADS:-2}
       HPC_CPUS_PER_NODE: ${HPC_CPUS_PER_NODE:-2}
@@ -50,14 +52,17 @@ services:
       - agrochaco-master
     environment:
       HPC_ROLE: worker
+      AGROCHACO_HPC_NODE: agrochaco-worker1
+      AGROCHACO_HPC_NODES: agrochaco-master,agrochaco-worker1,agrochaco-worker2
       HPC_NP: ${HPC_NP:-3}
       HPC_THREADS: ${HPC_THREADS:-2}
       HPC_CPUS_PER_NODE: ${HPC_CPUS_PER_NODE:-2}
       HPC_CONFIG: ${HPC_CONFIG:-/opt/agrochaco/motor/config/simulacion_yacuiba.json}
     volumes:
       - ./config/hostfile:/opt/agrochaco/config/hostfile:ro
-      - hpc_host_keys:/opt/hpc/hostkeys
-      - hpc_public_keys:/opt/hpc/public:ro
+      - hpc_worker1_hostkeys:/opt/hpc/hostkeys
+      - hpc_worker1_private:/opt/hpc/private
+      - hpc_public_keys:/opt/hpc/public
       - hpc_results_data:/opt/agrochaco/results
 
   agrochaco-worker2:
@@ -68,14 +73,17 @@ services:
       - agrochaco-master
     environment:
       HPC_ROLE: worker
+      AGROCHACO_HPC_NODE: agrochaco-worker2
+      AGROCHACO_HPC_NODES: agrochaco-master,agrochaco-worker1,agrochaco-worker2
       HPC_NP: ${HPC_NP:-3}
       HPC_THREADS: ${HPC_THREADS:-2}
       HPC_CPUS_PER_NODE: ${HPC_CPUS_PER_NODE:-2}
       HPC_CONFIG: ${HPC_CONFIG:-/opt/agrochaco/motor/config/simulacion_yacuiba.json}
     volumes:
       - ./config/hostfile:/opt/agrochaco/config/hostfile:ro
-      - hpc_host_keys:/opt/hpc/hostkeys
-      - hpc_public_keys:/opt/hpc/public:ro
+      - hpc_worker2_hostkeys:/opt/hpc/hostkeys
+      - hpc_worker2_private:/opt/hpc/private
+      - hpc_public_keys:/opt/hpc/public
       - hpc_results_data:/opt/agrochaco/results
 
 networks:
@@ -86,9 +94,17 @@ networks:
 volumes:
   hpc_private_keys:
     name: agrochaco_hpc_private_keys
+  hpc_worker1_private:
+    name: agrochaco_hpc_worker1_private_keys
+  hpc_worker2_private:
+    name: agrochaco_hpc_worker2_private_keys
   hpc_public_keys:
     name: agrochaco_hpc_public_keys
   hpc_host_keys:
     name: agrochaco_hpc_host_keys
+  hpc_worker1_hostkeys:
+    name: agrochaco_hpc_worker1_host_keys
+  hpc_worker2_hostkeys:
+    name: agrochaco_hpc_worker2_host_keys
   hpc_results_data:
     name: agrochaco_hpc_results_data

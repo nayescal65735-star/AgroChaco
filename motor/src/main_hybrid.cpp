@@ -133,12 +133,21 @@ int main(int argc, char* argv[]) {
 
         config.engine = SimulationEngine::HIBRIDO;
         config.mpiProcesses = processCount;
-        config.nodesCount = 1;
+
+        const MpiNodeIdentity nodos = gatherProcessorNames(MPI_COMM_WORLD, rank, processCount);
+        config.observedNodeNames = nodos.uniqueNames;
+        config.rankNodeNames = nodos.rankNames;
+        config.nodesCount = static_cast<int>(nodos.uniqueNames.size());
 
         int exitCode = 0;
         HybridEngine engine(config);
 
         if (rank == 0) {
+            std::string nombres;
+            for (size_t i = 0; i < nodos.uniqueNames.size(); ++i) {
+                if (i != 0) nombres += ", ";
+                nombres += nodos.uniqueNames[i];
+            }
             std::cout
                 << "\nAGROCHACO - MOTOR HÍBRIDO MPI + OPENMP\n"
                 << "Zona: " << config.zoneName << "\n"
@@ -148,7 +157,9 @@ int main(int argc, char* argv[]) {
                 << "Procesos MPI efectivos: " << processCount << "\n"
                 << "Hilos OpenMP solicitados: "
                 << config.openmpThreads.value_or(omp_get_max_threads()) << "\n"
-                << "Nodos efectivos: 1\n\n";
+                << "Nodos virtuales observados: " << nodos.uniqueNames.size() << "\n"
+                << "Nombres MPI_Get_processor_name: " << nombres << "\n"
+                << "Los nombres son nodos virtuales del clúster, no máquinas físicas.\n\n";
         }
 
         try {

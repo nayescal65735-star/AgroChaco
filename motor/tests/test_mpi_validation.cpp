@@ -8,6 +8,7 @@
 #include <mpi.h>
 #include <omp.h>
 
+#include <algorithm>
 #include <cmath>
 #include <iostream>
 #include <string>
@@ -139,6 +140,43 @@ static void testConfigurationBroadcastConverges() {
     REQUIRE(config.gridConfig.cols == 7);
 }
 
+static void testObservedProcessorNamesAreCollectiveAndCoherent() {
+    const MpiNodeIdentity identidad = gatherProcessorNames(MPI_COMM_WORLD, g_rank, g_size);
+    REQUIRE(identidad.rankNames.size() == static_cast<size_t>(g_size));
+    REQUIRE(!identidad.uniqueNames.empty());
+    REQUIRE(identidad.uniqueNames.size() <= static_cast<size_t>(g_size));
+
+    char nombre[MPI_MAX_PROCESSOR_NAME]{};
+    int longitud = 0;
+    MPI_Get_processor_name(nombre, &longitud);
+    REQUIRE(identidad.rankNames[static_cast<size_t>(g_rank)] == std::string(nombre, longitud));
+
+    const bool unico = std::all_of(
+        identidad.rankNames.begin(),
+        identidad.rankNames.end(),
+        [&identidad](const std::string& valor) { return valor == identidad.rankNames.front(); }
+    );
+    if (unico) {
+        REQUIRE(identidad.uniqueNames.size() == 1U);
+    } else {
+        REQUIRE(identidad.uniqueNames.size() >= 2U);
+    }
+
+    SimulationConfig config = smallConfig();
+    config.observedNodeNames = identidad.uniqueNames;
+    config.nodesCount = static_cast<int>(identidad.uniqueNames.size());
+
+    const auto mpiResult = MpiEngine(config).run();
+    REQUIRE(mpiResult.status == "completed");
+    REQUIRE(mpiResult.config.observedNodeNames == identidad.uniqueNames);
+    REQUIRE(mpiResult.config.nodesCount.value_or(-1) == static_cast<int>(identidad.uniqueNames.size()));
+
+    const auto hybridResult = HybridEngine(config).run();
+    REQUIRE(hybridResult.status == "completed");
+    REQUIRE(hybridResult.config.observedNodeNames == identidad.uniqueNames);
+    REQUIRE(hybridResult.config.nodesCount.value_or(-1) == static_cast<int>(identidad.uniqueNames.size()));
+}
+
 static void testEnginesReportEffectiveResources() {
     SimulationConfig config = smallConfig();
     config.openmpThreads = 2;
@@ -185,6 +223,7 @@ int main(int argc, char** argv) {
     runTest("testMpiGridReconstructionIsComplete", testMpiGridReconstructionIsComplete);
     runTest("testHybridGridEquivalenceWithThreads", testHybridGridEquivalenceWithThreads);
     runTest("testConfigurationBroadcastConverges", testConfigurationBroadcastConverges);
+    runTest("testObservedProcessorNamesAreCollectiveAndCoherent", testObservedProcessorNamesAreCollectiveAndCoherent);
     runTest("testEnginesReportEffectiveResources", testEnginesReportEffectiveResources);
     runTest("testInvalidConfigurationFailsCollectively", testInvalidConfigurationFailsCollectively);
 
@@ -193,7 +232,7 @@ int main(int argc, char** argv) {
 
     if (g_rank == 0) {
         if (globalFailures == 0) {
-            std::cout << "\n[OK] PRUEBAS MPI REALES PASARON CON ÉXITO (6/6) CON "
+            std::cout << "\n[OK] PRUEBAS MPI REALES PASARON CON ÉXITO (7/7) CON "
                       << g_size << " PROCESOS.\n\n";
         } else {
             std::cerr << "\n[FAIL] " << globalFailures

@@ -138,6 +138,8 @@ struct SimulationConfig {
     std::optional<int> openmpThreads;
     std::optional<int> mpiProcesses;
     std::optional<int> nodesCount;
+    std::vector<std::string> observedNodeNames;
+    std::vector<std::string> rankNodeNames;
     std::string createdAt{""};
 };
 
