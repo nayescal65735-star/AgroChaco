@@ -40,7 +40,11 @@ describe('métricas HPC no disponibles', () => {
 
     const texto = container.textContent ?? '';
     expect(texto).toContain(PERFORMANCE_UNAVAILABLE_MESSAGE);
-    expect(texto.split(PERFORMANCE_UNAVAILABLE_MESSAGE)).toHaveLength(3);
+    expect(texto).toContain('N/D');
+    expect(texto.split(PERFORMANCE_UNAVAILABLE_MESSAGE)).toHaveLength(2);
+    expect(
+      container.querySelector('span[title]')?.getAttribute('title')
+    ).toBe(PERFORMANCE_UNAVAILABLE_MESSAGE);
     expect(texto).not.toContain('0.00×');
   });
 

@@ -96,7 +96,7 @@ CREATE TABLE IF NOT EXISTS rendimiento (
     hilos INTEGER NOT NULL DEFAULT 1 CHECK (hilos > 0),
     procesos INTEGER NOT NULL DEFAULT 1 CHECK (procesos > 0),
     nodos INTEGER NOT NULL DEFAULT 1 CHECK (nodos > 0),
-    tiempo_segundos NUMERIC(12, 4) NOT NULL CHECK (tiempo_segundos >= 0),
+    tiempo_segundos NUMERIC(17, 9) NOT NULL CHECK (tiempo_segundos >= 0),
     speedup NUMERIC(10, 4) CHECK (speedup >= 0),
     eficiencia NUMERIC(8, 4) CHECK (eficiencia >= 0),
     repeticion INTEGER NOT NULL DEFAULT 1 CHECK (repeticion >= 1),

@@ -157,7 +157,8 @@ def entorno_cluster(
     procesos = int(configuracion.get("mpiProcesses", 1))
     hilos = int(configuracion.get("openmpThreads", 1))
     nodos_planificados = list(slots)[: max(1, min(len(slots), procesos))]
-    hosts_observados = list(dict.fromkeys(str(host) for host in (observed_hosts or [])))
+    hosts_preflight = list(dict.fromkeys(str(host) for host in (observed_hosts or [])))
+    hosts_observados = []
     return {
         "mode": "cluster",
         "scope": "cluster",
@@ -176,18 +177,19 @@ def entorno_cluster(
             "nodeCount": len(nodos_planificados),
             "hostfileSlots": dict(slots),
         },
+        "preflight": {
+            "nodes": hosts_preflight,
+            "source": "mpi_probe" if hosts_preflight else None,
+            "isSimulationEvidence": False,
+        },
         "observed": {
-            "placementObserved": bool(hosts_observados),
+            "placementObserved": False,
             "consistent": False,
             "nodes": hosts_observados,
             "nodeCount": len(hosts_observados),
             "hosts": hosts_observados,
             "ranks": [],
-            "source": (
-                "hpc/scripts/check-placement.sh (mpi_probe)"
-                if hosts_observados
-                else None
-            ),
+            "source": None,
             "engine": None,
             "mpiProcesses": None,
             "openmpThreads": None,
@@ -329,11 +331,15 @@ def ejecutar(args: argparse.Namespace) -> int:
                 ["bash", f"hpc/scripts/{script}"], env=entorno_precheck
             )
             hallazgos = (
-                servicio.parsear_placement(resultado.stdout)
+                _hpc_service().parsear_placement(f"{resultado.stdout}\n{resultado.stderr}")
                 if script == "check-placement.sh"
                 else []
             )
             if script == "check-placement.sh":
+                if not _hpc_service().placement_consistente(
+                    hallazgos, max_procesos
+                ):
+                    raise BenchmarkError("Placement previo inconsistente")
                 hosts_observados = list(
                     dict.fromkeys(str(hallazgo["host"]) for hallazgo in hallazgos)
                 )
@@ -415,6 +421,17 @@ def ejecutar(args: argparse.Namespace) -> int:
                 comando = plan_cluster["command"]
                 env_especifico = plan_cluster["environment"]
                 lanzador = plan_cluster["launcher"]
+
+                if lanzador == "docker_exec":
+                    comando = [
+                        "docker", "exec",
+                        "-u", "hpcuser",
+                        "-e", "HOME=/home/hpcuser",
+                    ]
+                    for clave, valor in env_especifico.items():
+                        comando.extend(["-e", f"{clave}={valor}"])
+                    comando.extend([contenedor, *plan_cluster["command"]])
+
                 entorno_ejecucion = entorno_cluster(
                     servicio, datos_config, lanzador, hosts_observados
                 )
@@ -490,12 +507,45 @@ def ejecutar(args: argparse.Namespace) -> int:
             observado["mpiProcesses"] = recursos["observado"]["mpiProcesses"]
             observado["openmpThreads"] = recursos["observado"]["openmpThreads"]
 
+            if args.mode == "cluster" and spec.configuration.engine in ("mpi", "hibrido"):
+                modulo_hpc = _hpc_service()
+                evidencia = modulo_hpc.validar_observacion_motor(
+                    modulo_hpc.observacion_motor(salida),
+                    spec.configuration.processes,
+                )
+
+                hosts = evidencia["hosts"]
+                ranks = evidencia["ranks"]
+                planificados = entorno_ejecucion["planned"]["nodes"]
+
+                if set(hosts) != set(planificados):
+                    raise BenchmarkError(
+                        f"Nodos observados {hosts} distintos del plan {planificados}"
+                    )
+
+                observado.update({
+                    "placementObserved": True,
+                    "consistent": True,
+                    "nodes": hosts,
+                    "nodeCount": len(hosts),
+                    "hosts": hosts,
+                    "ranks": ranks,
+                    "source": "motor",
+                    "identitySource": "MPI_Get_processor_name",
+                })
+
+                entorno_ejecucion["placementObserved"] = True
+                entorno_ejecucion["observedHosts"] = hosts
+                entorno_ejecucion["observedRanks"] = ranks
+
+            elif args.mode == "cluster":
+                observado["consistent"] = None
+
+            registro["resourceValidation"] = recursos
+
             clave_actual = _clave_equivalencia(spec)
             salidas_equivalencia.setdefault(clave_actual, salida)
-            if (
-                spec.configuration.engine != "secuencial"
-                and clave_actual not in comparaciones_realizadas
-            ):
+            if spec.configuration.engine != "secuencial":
                 clave_base = _clave_base(spec)
                 if clave_base not in salidas_equivalencia:
                     raise BenchmarkError(
@@ -512,6 +562,9 @@ def ejecutar(args: argparse.Namespace) -> int:
                         "processes": spec.configuration.processes,
                         "threads": spec.configuration.threads,
                         "baselineKind": "sequential_same_workload",
+                        "runId": id_execucion,
+                        "repetition": spec.index,
+                        "kind": spec.kind,
                     }
                 )
                 reporte["equivalence"].append(comparacion)

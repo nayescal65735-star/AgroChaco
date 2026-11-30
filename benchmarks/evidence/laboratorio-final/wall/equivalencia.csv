@@ -1,0 +1,241 @@
+scaling,workload,engine,processes,threads,indicador,diferencia,tolerancia,ok,identidadAlmacenamientoMm,toleranciaIdentidadMm,baselineId,candidateId
+strong,laboratorio,openmp,1,2,CWSI promedio,0.000000,0.000001,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_openmp_p1_t2_warmup01
+strong,laboratorio,openmp,1,2,Humedad final,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_openmp_p1_t2_warmup01
+strong,laboratorio,openmp,1,2,Pérdida de rendimiento,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_openmp_p1_t2_warmup01
+strong,laboratorio,openmp,1,2,Rendimiento estimado,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_openmp_p1_t2_warmup01
+strong,laboratorio,openmp,1,2,Déficit hídrico,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_openmp_p1_t2_warmup01
+strong,laboratorio,openmp,1,2,Resumen balance,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_openmp_p1_t2_warmup01
+strong,laboratorio,openmp,1,2,Serie temporal,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_openmp_p1_t2_warmup01
+strong,laboratorio,openmp,1,2,Malla espacial,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_openmp_p1_t2_warmup01
+strong,laboratorio,openmp,1,2,CWSI promedio,0.000000,0.000001,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_openmp_p1_t2_measured01
+strong,laboratorio,openmp,1,2,Humedad final,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_openmp_p1_t2_measured01
+strong,laboratorio,openmp,1,2,Pérdida de rendimiento,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_openmp_p1_t2_measured01
+strong,laboratorio,openmp,1,2,Rendimiento estimado,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_openmp_p1_t2_measured01
+strong,laboratorio,openmp,1,2,Déficit hídrico,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_openmp_p1_t2_measured01
+strong,laboratorio,openmp,1,2,Resumen balance,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_openmp_p1_t2_measured01
+strong,laboratorio,openmp,1,2,Serie temporal,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_openmp_p1_t2_measured01
+strong,laboratorio,openmp,1,2,Malla espacial,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_openmp_p1_t2_measured01
+strong,laboratorio,openmp,1,2,CWSI promedio,0.000000,0.000001,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_openmp_p1_t2_measured02
+strong,laboratorio,openmp,1,2,Humedad final,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_openmp_p1_t2_measured02
+strong,laboratorio,openmp,1,2,Pérdida de rendimiento,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_openmp_p1_t2_measured02
+strong,laboratorio,openmp,1,2,Rendimiento estimado,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_openmp_p1_t2_measured02
+strong,laboratorio,openmp,1,2,Déficit hídrico,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_openmp_p1_t2_measured02
+strong,laboratorio,openmp,1,2,Resumen balance,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_openmp_p1_t2_measured02
+strong,laboratorio,openmp,1,2,Serie temporal,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_openmp_p1_t2_measured02
+strong,laboratorio,openmp,1,2,Malla espacial,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_openmp_p1_t2_measured02
+strong,laboratorio,openmp,1,2,CWSI promedio,0.000000,0.000001,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_openmp_p1_t2_measured03
+strong,laboratorio,openmp,1,2,Humedad final,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_openmp_p1_t2_measured03
+strong,laboratorio,openmp,1,2,Pérdida de rendimiento,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_openmp_p1_t2_measured03
+strong,laboratorio,openmp,1,2,Rendimiento estimado,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_openmp_p1_t2_measured03
+strong,laboratorio,openmp,1,2,Déficit hídrico,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_openmp_p1_t2_measured03
+strong,laboratorio,openmp,1,2,Resumen balance,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_openmp_p1_t2_measured03
+strong,laboratorio,openmp,1,2,Serie temporal,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_openmp_p1_t2_measured03
+strong,laboratorio,openmp,1,2,Malla espacial,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_openmp_p1_t2_measured03
+strong,laboratorio,openmp,1,2,CWSI promedio,0.000000,0.000001,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_openmp_p1_t2_measured04
+strong,laboratorio,openmp,1,2,Humedad final,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_openmp_p1_t2_measured04
+strong,laboratorio,openmp,1,2,Pérdida de rendimiento,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_openmp_p1_t2_measured04
+strong,laboratorio,openmp,1,2,Rendimiento estimado,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_openmp_p1_t2_measured04
+strong,laboratorio,openmp,1,2,Déficit hídrico,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_openmp_p1_t2_measured04
+strong,laboratorio,openmp,1,2,Resumen balance,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_openmp_p1_t2_measured04
+strong,laboratorio,openmp,1,2,Serie temporal,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_openmp_p1_t2_measured04
+strong,laboratorio,openmp,1,2,Malla espacial,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_openmp_p1_t2_measured04
+strong,laboratorio,openmp,1,2,CWSI promedio,0.000000,0.000001,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_openmp_p1_t2_measured05
+strong,laboratorio,openmp,1,2,Humedad final,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_openmp_p1_t2_measured05
+strong,laboratorio,openmp,1,2,Pérdida de rendimiento,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_openmp_p1_t2_measured05
+strong,laboratorio,openmp,1,2,Rendimiento estimado,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_openmp_p1_t2_measured05
+strong,laboratorio,openmp,1,2,Déficit hídrico,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_openmp_p1_t2_measured05
+strong,laboratorio,openmp,1,2,Resumen balance,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_openmp_p1_t2_measured05
+strong,laboratorio,openmp,1,2,Serie temporal,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_openmp_p1_t2_measured05
+strong,laboratorio,openmp,1,2,Malla espacial,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_openmp_p1_t2_measured05
+strong,laboratorio,mpi,2,1,CWSI promedio,0.000000,0.000001,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_mpi_p2_t1_warmup01
+strong,laboratorio,mpi,2,1,Humedad final,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_mpi_p2_t1_warmup01
+strong,laboratorio,mpi,2,1,Pérdida de rendimiento,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_mpi_p2_t1_warmup01
+strong,laboratorio,mpi,2,1,Rendimiento estimado,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_mpi_p2_t1_warmup01
+strong,laboratorio,mpi,2,1,Déficit hídrico,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_mpi_p2_t1_warmup01
+strong,laboratorio,mpi,2,1,Resumen balance,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_mpi_p2_t1_warmup01
+strong,laboratorio,mpi,2,1,Serie temporal,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_mpi_p2_t1_warmup01
+strong,laboratorio,mpi,2,1,Malla espacial,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_mpi_p2_t1_warmup01
+strong,laboratorio,mpi,2,1,CWSI promedio,0.000000,0.000001,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_mpi_p2_t1_measured01
+strong,laboratorio,mpi,2,1,Humedad final,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_mpi_p2_t1_measured01
+strong,laboratorio,mpi,2,1,Pérdida de rendimiento,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_mpi_p2_t1_measured01
+strong,laboratorio,mpi,2,1,Rendimiento estimado,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_mpi_p2_t1_measured01
+strong,laboratorio,mpi,2,1,Déficit hídrico,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_mpi_p2_t1_measured01
+strong,laboratorio,mpi,2,1,Resumen balance,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_mpi_p2_t1_measured01
+strong,laboratorio,mpi,2,1,Serie temporal,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_mpi_p2_t1_measured01
+strong,laboratorio,mpi,2,1,Malla espacial,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_mpi_p2_t1_measured01
+strong,laboratorio,mpi,2,1,CWSI promedio,0.000000,0.000001,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_mpi_p2_t1_measured02
+strong,laboratorio,mpi,2,1,Humedad final,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_mpi_p2_t1_measured02
+strong,laboratorio,mpi,2,1,Pérdida de rendimiento,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_mpi_p2_t1_measured02
+strong,laboratorio,mpi,2,1,Rendimiento estimado,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_mpi_p2_t1_measured02
+strong,laboratorio,mpi,2,1,Déficit hídrico,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_mpi_p2_t1_measured02
+strong,laboratorio,mpi,2,1,Resumen balance,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_mpi_p2_t1_measured02
+strong,laboratorio,mpi,2,1,Serie temporal,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_mpi_p2_t1_measured02
+strong,laboratorio,mpi,2,1,Malla espacial,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_mpi_p2_t1_measured02
+strong,laboratorio,mpi,2,1,CWSI promedio,0.000000,0.000001,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_mpi_p2_t1_measured03
+strong,laboratorio,mpi,2,1,Humedad final,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_mpi_p2_t1_measured03
+strong,laboratorio,mpi,2,1,Pérdida de rendimiento,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_mpi_p2_t1_measured03
+strong,laboratorio,mpi,2,1,Rendimiento estimado,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_mpi_p2_t1_measured03
+strong,laboratorio,mpi,2,1,Déficit hídrico,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_mpi_p2_t1_measured03
+strong,laboratorio,mpi,2,1,Resumen balance,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_mpi_p2_t1_measured03
+strong,laboratorio,mpi,2,1,Serie temporal,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_mpi_p2_t1_measured03
+strong,laboratorio,mpi,2,1,Malla espacial,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_mpi_p2_t1_measured03
+strong,laboratorio,mpi,2,1,CWSI promedio,0.000000,0.000001,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_mpi_p2_t1_measured04
+strong,laboratorio,mpi,2,1,Humedad final,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_mpi_p2_t1_measured04
+strong,laboratorio,mpi,2,1,Pérdida de rendimiento,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_mpi_p2_t1_measured04
+strong,laboratorio,mpi,2,1,Rendimiento estimado,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_mpi_p2_t1_measured04
+strong,laboratorio,mpi,2,1,Déficit hídrico,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_mpi_p2_t1_measured04
+strong,laboratorio,mpi,2,1,Resumen balance,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_mpi_p2_t1_measured04
+strong,laboratorio,mpi,2,1,Serie temporal,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_mpi_p2_t1_measured04
+strong,laboratorio,mpi,2,1,Malla espacial,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_mpi_p2_t1_measured04
+strong,laboratorio,mpi,2,1,CWSI promedio,0.000000,0.000001,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_mpi_p2_t1_measured05
+strong,laboratorio,mpi,2,1,Humedad final,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_mpi_p2_t1_measured05
+strong,laboratorio,mpi,2,1,Pérdida de rendimiento,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_mpi_p2_t1_measured05
+strong,laboratorio,mpi,2,1,Rendimiento estimado,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_mpi_p2_t1_measured05
+strong,laboratorio,mpi,2,1,Déficit hídrico,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_mpi_p2_t1_measured05
+strong,laboratorio,mpi,2,1,Resumen balance,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_mpi_p2_t1_measured05
+strong,laboratorio,mpi,2,1,Serie temporal,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_mpi_p2_t1_measured05
+strong,laboratorio,mpi,2,1,Malla espacial,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_mpi_p2_t1_measured05
+strong,laboratorio,mpi,3,1,CWSI promedio,0.000000,0.000001,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_mpi_p3_t1_warmup01
+strong,laboratorio,mpi,3,1,Humedad final,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_mpi_p3_t1_warmup01
+strong,laboratorio,mpi,3,1,Pérdida de rendimiento,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_mpi_p3_t1_warmup01
+strong,laboratorio,mpi,3,1,Rendimiento estimado,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_mpi_p3_t1_warmup01
+strong,laboratorio,mpi,3,1,Déficit hídrico,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_mpi_p3_t1_warmup01
+strong,laboratorio,mpi,3,1,Resumen balance,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_mpi_p3_t1_warmup01
+strong,laboratorio,mpi,3,1,Serie temporal,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_mpi_p3_t1_warmup01
+strong,laboratorio,mpi,3,1,Malla espacial,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_mpi_p3_t1_warmup01
+strong,laboratorio,mpi,3,1,CWSI promedio,0.000000,0.000001,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_mpi_p3_t1_measured01
+strong,laboratorio,mpi,3,1,Humedad final,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_mpi_p3_t1_measured01
+strong,laboratorio,mpi,3,1,Pérdida de rendimiento,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_mpi_p3_t1_measured01
+strong,laboratorio,mpi,3,1,Rendimiento estimado,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_mpi_p3_t1_measured01
+strong,laboratorio,mpi,3,1,Déficit hídrico,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_mpi_p3_t1_measured01
+strong,laboratorio,mpi,3,1,Resumen balance,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_mpi_p3_t1_measured01
+strong,laboratorio,mpi,3,1,Serie temporal,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_mpi_p3_t1_measured01
+strong,laboratorio,mpi,3,1,Malla espacial,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_mpi_p3_t1_measured01
+strong,laboratorio,mpi,3,1,CWSI promedio,0.000000,0.000001,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_mpi_p3_t1_measured02
+strong,laboratorio,mpi,3,1,Humedad final,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_mpi_p3_t1_measured02
+strong,laboratorio,mpi,3,1,Pérdida de rendimiento,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_mpi_p3_t1_measured02
+strong,laboratorio,mpi,3,1,Rendimiento estimado,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_mpi_p3_t1_measured02
+strong,laboratorio,mpi,3,1,Déficit hídrico,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_mpi_p3_t1_measured02
+strong,laboratorio,mpi,3,1,Resumen balance,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_mpi_p3_t1_measured02
+strong,laboratorio,mpi,3,1,Serie temporal,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_mpi_p3_t1_measured02
+strong,laboratorio,mpi,3,1,Malla espacial,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_mpi_p3_t1_measured02
+strong,laboratorio,mpi,3,1,CWSI promedio,0.000000,0.000001,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_mpi_p3_t1_measured03
+strong,laboratorio,mpi,3,1,Humedad final,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_mpi_p3_t1_measured03
+strong,laboratorio,mpi,3,1,Pérdida de rendimiento,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_mpi_p3_t1_measured03
+strong,laboratorio,mpi,3,1,Rendimiento estimado,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_mpi_p3_t1_measured03
+strong,laboratorio,mpi,3,1,Déficit hídrico,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_mpi_p3_t1_measured03
+strong,laboratorio,mpi,3,1,Resumen balance,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_mpi_p3_t1_measured03
+strong,laboratorio,mpi,3,1,Serie temporal,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_mpi_p3_t1_measured03
+strong,laboratorio,mpi,3,1,Malla espacial,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_mpi_p3_t1_measured03
+strong,laboratorio,mpi,3,1,CWSI promedio,0.000000,0.000001,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_mpi_p3_t1_measured04
+strong,laboratorio,mpi,3,1,Humedad final,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_mpi_p3_t1_measured04
+strong,laboratorio,mpi,3,1,Pérdida de rendimiento,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_mpi_p3_t1_measured04
+strong,laboratorio,mpi,3,1,Rendimiento estimado,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_mpi_p3_t1_measured04
+strong,laboratorio,mpi,3,1,Déficit hídrico,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_mpi_p3_t1_measured04
+strong,laboratorio,mpi,3,1,Resumen balance,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_mpi_p3_t1_measured04
+strong,laboratorio,mpi,3,1,Serie temporal,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_mpi_p3_t1_measured04
+strong,laboratorio,mpi,3,1,Malla espacial,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_mpi_p3_t1_measured04
+strong,laboratorio,mpi,3,1,CWSI promedio,0.000000,0.000001,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_mpi_p3_t1_measured05
+strong,laboratorio,mpi,3,1,Humedad final,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_mpi_p3_t1_measured05
+strong,laboratorio,mpi,3,1,Pérdida de rendimiento,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_mpi_p3_t1_measured05
+strong,laboratorio,mpi,3,1,Rendimiento estimado,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_mpi_p3_t1_measured05
+strong,laboratorio,mpi,3,1,Déficit hídrico,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_mpi_p3_t1_measured05
+strong,laboratorio,mpi,3,1,Resumen balance,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_mpi_p3_t1_measured05
+strong,laboratorio,mpi,3,1,Serie temporal,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_mpi_p3_t1_measured05
+strong,laboratorio,mpi,3,1,Malla espacial,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_mpi_p3_t1_measured05
+strong,laboratorio,hibrido,2,2,CWSI promedio,0.000000,0.000001,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_hibrido_p2_t2_warmup01
+strong,laboratorio,hibrido,2,2,Humedad final,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_hibrido_p2_t2_warmup01
+strong,laboratorio,hibrido,2,2,Pérdida de rendimiento,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_hibrido_p2_t2_warmup01
+strong,laboratorio,hibrido,2,2,Rendimiento estimado,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_hibrido_p2_t2_warmup01
+strong,laboratorio,hibrido,2,2,Déficit hídrico,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_hibrido_p2_t2_warmup01
+strong,laboratorio,hibrido,2,2,Resumen balance,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_hibrido_p2_t2_warmup01
+strong,laboratorio,hibrido,2,2,Serie temporal,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_hibrido_p2_t2_warmup01
+strong,laboratorio,hibrido,2,2,Malla espacial,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_hibrido_p2_t2_warmup01
+strong,laboratorio,hibrido,2,2,CWSI promedio,0.000000,0.000001,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_hibrido_p2_t2_measured01
+strong,laboratorio,hibrido,2,2,Humedad final,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_hibrido_p2_t2_measured01
+strong,laboratorio,hibrido,2,2,Pérdida de rendimiento,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_hibrido_p2_t2_measured01
+strong,laboratorio,hibrido,2,2,Rendimiento estimado,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_hibrido_p2_t2_measured01
+strong,laboratorio,hibrido,2,2,Déficit hídrico,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_hibrido_p2_t2_measured01
+strong,laboratorio,hibrido,2,2,Resumen balance,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_hibrido_p2_t2_measured01
+strong,laboratorio,hibrido,2,2,Serie temporal,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_hibrido_p2_t2_measured01
+strong,laboratorio,hibrido,2,2,Malla espacial,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_hibrido_p2_t2_measured01
+strong,laboratorio,hibrido,2,2,CWSI promedio,0.000000,0.000001,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_hibrido_p2_t2_measured02
+strong,laboratorio,hibrido,2,2,Humedad final,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_hibrido_p2_t2_measured02
+strong,laboratorio,hibrido,2,2,Pérdida de rendimiento,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_hibrido_p2_t2_measured02
+strong,laboratorio,hibrido,2,2,Rendimiento estimado,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_hibrido_p2_t2_measured02
+strong,laboratorio,hibrido,2,2,Déficit hídrico,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_hibrido_p2_t2_measured02
+strong,laboratorio,hibrido,2,2,Resumen balance,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_hibrido_p2_t2_measured02
+strong,laboratorio,hibrido,2,2,Serie temporal,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_hibrido_p2_t2_measured02
+strong,laboratorio,hibrido,2,2,Malla espacial,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_hibrido_p2_t2_measured02
+strong,laboratorio,hibrido,2,2,CWSI promedio,0.000000,0.000001,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_hibrido_p2_t2_measured03
+strong,laboratorio,hibrido,2,2,Humedad final,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_hibrido_p2_t2_measured03
+strong,laboratorio,hibrido,2,2,Pérdida de rendimiento,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_hibrido_p2_t2_measured03
+strong,laboratorio,hibrido,2,2,Rendimiento estimado,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_hibrido_p2_t2_measured03
+strong,laboratorio,hibrido,2,2,Déficit hídrico,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_hibrido_p2_t2_measured03
+strong,laboratorio,hibrido,2,2,Resumen balance,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_hibrido_p2_t2_measured03
+strong,laboratorio,hibrido,2,2,Serie temporal,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_hibrido_p2_t2_measured03
+strong,laboratorio,hibrido,2,2,Malla espacial,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_hibrido_p2_t2_measured03
+strong,laboratorio,hibrido,2,2,CWSI promedio,0.000000,0.000001,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_hibrido_p2_t2_measured04
+strong,laboratorio,hibrido,2,2,Humedad final,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_hibrido_p2_t2_measured04
+strong,laboratorio,hibrido,2,2,Pérdida de rendimiento,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_hibrido_p2_t2_measured04
+strong,laboratorio,hibrido,2,2,Rendimiento estimado,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_hibrido_p2_t2_measured04
+strong,laboratorio,hibrido,2,2,Déficit hídrico,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_hibrido_p2_t2_measured04
+strong,laboratorio,hibrido,2,2,Resumen balance,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_hibrido_p2_t2_measured04
+strong,laboratorio,hibrido,2,2,Serie temporal,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_hibrido_p2_t2_measured04
+strong,laboratorio,hibrido,2,2,Malla espacial,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_hibrido_p2_t2_measured04
+strong,laboratorio,hibrido,2,2,CWSI promedio,0.000000,0.000001,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_hibrido_p2_t2_measured05
+strong,laboratorio,hibrido,2,2,Humedad final,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_hibrido_p2_t2_measured05
+strong,laboratorio,hibrido,2,2,Pérdida de rendimiento,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_hibrido_p2_t2_measured05
+strong,laboratorio,hibrido,2,2,Rendimiento estimado,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_hibrido_p2_t2_measured05
+strong,laboratorio,hibrido,2,2,Déficit hídrico,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_hibrido_p2_t2_measured05
+strong,laboratorio,hibrido,2,2,Resumen balance,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_hibrido_p2_t2_measured05
+strong,laboratorio,hibrido,2,2,Serie temporal,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_hibrido_p2_t2_measured05
+strong,laboratorio,hibrido,2,2,Malla espacial,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_hibrido_p2_t2_measured05
+strong,laboratorio,hibrido,3,2,CWSI promedio,0.000000,0.000001,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_hibrido_p3_t2_warmup01
+strong,laboratorio,hibrido,3,2,Humedad final,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_hibrido_p3_t2_warmup01
+strong,laboratorio,hibrido,3,2,Pérdida de rendimiento,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_hibrido_p3_t2_warmup01
+strong,laboratorio,hibrido,3,2,Rendimiento estimado,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_hibrido_p3_t2_warmup01
+strong,laboratorio,hibrido,3,2,Déficit hídrico,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_hibrido_p3_t2_warmup01
+strong,laboratorio,hibrido,3,2,Resumen balance,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_hibrido_p3_t2_warmup01
+strong,laboratorio,hibrido,3,2,Serie temporal,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_hibrido_p3_t2_warmup01
+strong,laboratorio,hibrido,3,2,Malla espacial,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_hibrido_p3_t2_warmup01
+strong,laboratorio,hibrido,3,2,CWSI promedio,0.000000,0.000001,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_hibrido_p3_t2_measured01
+strong,laboratorio,hibrido,3,2,Humedad final,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_hibrido_p3_t2_measured01
+strong,laboratorio,hibrido,3,2,Pérdida de rendimiento,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_hibrido_p3_t2_measured01
+strong,laboratorio,hibrido,3,2,Rendimiento estimado,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_hibrido_p3_t2_measured01
+strong,laboratorio,hibrido,3,2,Déficit hídrico,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_hibrido_p3_t2_measured01
+strong,laboratorio,hibrido,3,2,Resumen balance,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_hibrido_p3_t2_measured01
+strong,laboratorio,hibrido,3,2,Serie temporal,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_hibrido_p3_t2_measured01
+strong,laboratorio,hibrido,3,2,Malla espacial,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_hibrido_p3_t2_measured01
+strong,laboratorio,hibrido,3,2,CWSI promedio,0.000000,0.000001,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_hibrido_p3_t2_measured02
+strong,laboratorio,hibrido,3,2,Humedad final,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_hibrido_p3_t2_measured02
+strong,laboratorio,hibrido,3,2,Pérdida de rendimiento,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_hibrido_p3_t2_measured02
+strong,laboratorio,hibrido,3,2,Rendimiento estimado,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_hibrido_p3_t2_measured02
+strong,laboratorio,hibrido,3,2,Déficit hídrico,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_hibrido_p3_t2_measured02
+strong,laboratorio,hibrido,3,2,Resumen balance,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_hibrido_p3_t2_measured02
+strong,laboratorio,hibrido,3,2,Serie temporal,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_hibrido_p3_t2_measured02
+strong,laboratorio,hibrido,3,2,Malla espacial,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_hibrido_p3_t2_measured02
+strong,laboratorio,hibrido,3,2,CWSI promedio,0.000000,0.000001,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_hibrido_p3_t2_measured03
+strong,laboratorio,hibrido,3,2,Humedad final,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_hibrido_p3_t2_measured03
+strong,laboratorio,hibrido,3,2,Pérdida de rendimiento,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_hibrido_p3_t2_measured03
+strong,laboratorio,hibrido,3,2,Rendimiento estimado,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_hibrido_p3_t2_measured03
+strong,laboratorio,hibrido,3,2,Déficit hídrico,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_hibrido_p3_t2_measured03
+strong,laboratorio,hibrido,3,2,Resumen balance,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_hibrido_p3_t2_measured03
+strong,laboratorio,hibrido,3,2,Serie temporal,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_hibrido_p3_t2_measured03
+strong,laboratorio,hibrido,3,2,Malla espacial,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_hibrido_p3_t2_measured03
+strong,laboratorio,hibrido,3,2,CWSI promedio,0.000000,0.000001,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_hibrido_p3_t2_measured04
+strong,laboratorio,hibrido,3,2,Humedad final,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_hibrido_p3_t2_measured04
+strong,laboratorio,hibrido,3,2,Pérdida de rendimiento,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_hibrido_p3_t2_measured04
+strong,laboratorio,hibrido,3,2,Rendimiento estimado,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_hibrido_p3_t2_measured04
+strong,laboratorio,hibrido,3,2,Déficit hídrico,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_hibrido_p3_t2_measured04
+strong,laboratorio,hibrido,3,2,Resumen balance,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_hibrido_p3_t2_measured04
+strong,laboratorio,hibrido,3,2,Serie temporal,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_hibrido_p3_t2_measured04
+strong,laboratorio,hibrido,3,2,Malla espacial,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_hibrido_p3_t2_measured04
+strong,laboratorio,hibrido,3,2,CWSI promedio,0.000000,0.000001,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_hibrido_p3_t2_measured05
+strong,laboratorio,hibrido,3,2,Humedad final,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_hibrido_p3_t2_measured05
+strong,laboratorio,hibrido,3,2,Pérdida de rendimiento,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_hibrido_p3_t2_measured05
+strong,laboratorio,hibrido,3,2,Rendimiento estimado,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_hibrido_p3_t2_measured05
+strong,laboratorio,hibrido,3,2,Déficit hídrico,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_hibrido_p3_t2_measured05
+strong,laboratorio,hibrido,3,2,Resumen balance,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_hibrido_p3_t2_measured05
+strong,laboratorio,hibrido,3,2,Serie temporal,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_hibrido_p3_t2_measured05
+strong,laboratorio,hibrido,3,2,Malla espacial,0.000000,0.001000,true,0.000000,0.000000,BENCH-strong_laboratorio_secuencial_p1_t1_warmup01,BENCH-strong_laboratorio_hibrido_p3_t2_measured05

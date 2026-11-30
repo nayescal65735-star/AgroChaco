@@ -221,7 +221,11 @@ std::string JsonSerializer::serializeResult(const SimulationResult& result, bool
     ss << indent << "\"currentDay\": " << result.currentDay << "," << nl;
     ss << indent << "\"createdAt\": \"" << escapeJson(result.createdAt) << "\"," << nl;
     ss << indent << "\"completedAt\": \"" << escapeJson(result.completedAt) << "\"," << nl;
-    ss << indent << "\"executionTimeSeconds\": " << result.executionTimeSeconds << "," << nl;
+    // Preservar la precision temporal para las metricas HPC.
+    ss << indent << "\"executionTimeSeconds\": "
+       << std::fixed << std::setprecision(9)
+       << result.executionTimeSeconds << "," << nl;
+    ss << std::fixed << std::setprecision(3);
     ss << indent << "\"speedup\": ";
     writeOptionalMetric(ss, result.speedup);
     ss << "," << nl;

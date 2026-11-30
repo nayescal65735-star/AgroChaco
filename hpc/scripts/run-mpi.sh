@@ -9,6 +9,6 @@ if [[ $# -gt 0 ]]; then
 fi
 OUTPUT_PATH="${HPC_OUTPUT:-$RESULTS_DIR/mpi.json}"
 
-comando="mpirun -np $NP --hostfile $HOSTFILE $ENGINE_DIR/agrochaco_mpi --config $CONFIG_PATH --output $OUTPUT_PATH"
+comando="mpirun --bind-to none -np $NP --hostfile $HOSTFILE $ENGINE_DIR/agrochaco_mpi --config $CONFIG_PATH --output $OUTPUT_PATH"
 echo "[mpi] $comando"
 master_exec "$comando"

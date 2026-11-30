@@ -79,7 +79,7 @@ fi
 export OMP_NUM_THREADS="$THREADS"
 export AGROCHACO_HPC_JOB_TOKEN="$JOB"
 
-exec mpirun -np "$NP" --hostfile "$HOSTFILE" \
+exec mpirun --bind-to none -np "$NP" --hostfile "$HOSTFILE" \
     -x OMP_NUM_THREADS \
     -x AGROCHACO_HPC_JOB_TOKEN \
     "$ENGINE" "${argumentos[@]}"

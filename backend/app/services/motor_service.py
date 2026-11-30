@@ -474,7 +474,7 @@ class MotorService:
 
         # --- B. CÁLCULO DE MÉTRICAS HPC ---
         tiempo_segundos = Decimal(
-            str(round(float(output_data.get("executionTimeSeconds", 0.0)), 4))
+            str(round(float(output_data.get("executionTimeSeconds", 0.0)), 9))
         )
 
         speedup = _decimal_hpc_metric(output_data.get("speedup"))

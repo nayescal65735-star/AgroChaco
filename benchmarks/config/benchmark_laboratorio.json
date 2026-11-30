@@ -1,0 +1,154 @@
+{
+  "schemaVersion": 1,
+  "seed": 20261130,
+  "baseConfig": "motor/config/simulacion_yacuiba.json",
+  "problemSizes": {
+    "small": {
+      "days": 20,
+      "rows": 12,
+      "cols": 12
+    },
+    "medium": {
+      "days": 60,
+      "rows": 24,
+      "cols": 24
+    },
+    "large": {
+      "days": 120,
+      "rows": 50,
+      "cols": 50
+    },
+    "laboratorio": {
+      "days": 120,
+      "rows": 300,
+      "cols": 300
+    }
+  },
+  "weakScaling": {
+    "baseWorkPerProcess": {
+      "days": 30,
+      "rows": 12,
+      "cols": 12
+    },
+    "processCounts": [
+      1,
+      2,
+      3
+    ],
+    "threadsByProcess": {
+      "openmp": [
+        2,
+        4
+      ],
+      "hibrido": [
+        2
+      ]
+    }
+  },
+  "tolerances": {
+    "averageCWSI": 1e-06,
+    "default": 0.001,
+    "balance": 1e-08,
+    "dailyResidual": 1e-09
+  },
+  "profiles": {
+    "quick": {
+      "description": "Evaluacion controlada del laboratorio: 90000 celdas, 120 dias, cinco repeticiones.",
+      "problemSizes": [
+        "laboratorio"
+      ],
+      "warmup": 1,
+      "repetitions": 5,
+      "timeoutSeconds": 120,
+      "strongConfigurations": [
+        {
+          "engine": "secuencial",
+          "processes": 1,
+          "threads": 1
+        },
+        {
+          "engine": "openmp",
+          "processes": 1,
+          "threads": 2
+        },
+        {
+          "engine": "mpi",
+          "processes": 2,
+          "threads": 1
+        },
+        {
+          "engine": "mpi",
+          "processes": 3,
+          "threads": 1
+        },
+        {
+          "engine": "hibrido",
+          "processes": 2,
+          "threads": 2
+        },
+        {
+          "engine": "hibrido",
+          "processes": 3,
+          "threads": 2
+        }
+      ],
+      "weakProcessCounts": [
+        1,
+        2
+      ]
+    },
+    "full": {
+      "description": "Evaluaci\u00f3n acad\u00e9mica: tres cargas, escalabilidad fuerte y d\u00e9bil.",
+      "problemSizes": [
+        "small",
+        "medium",
+        "large"
+      ],
+      "warmup": 1,
+      "repetitions": 5,
+      "timeoutSeconds": 300,
+      "strongConfigurations": [
+        {
+          "engine": "secuencial",
+          "processes": 1,
+          "threads": 1
+        },
+        {
+          "engine": "openmp",
+          "processes": 1,
+          "threads": 2
+        },
+        {
+          "engine": "openmp",
+          "processes": 1,
+          "threads": 4
+        },
+        {
+          "engine": "mpi",
+          "processes": 2,
+          "threads": 1
+        },
+        {
+          "engine": "mpi",
+          "processes": 3,
+          "threads": 1
+        },
+        {
+          "engine": "hibrido",
+          "processes": 2,
+          "threads": 2
+        },
+        {
+          "engine": "hibrido",
+          "processes": 3,
+          "threads": 2
+        }
+      ],
+      "weakProcessCounts": [
+        1,
+        2,
+        3
+      ]
+    }
+  }
+}

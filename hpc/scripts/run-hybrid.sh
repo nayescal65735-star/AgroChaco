@@ -9,6 +9,6 @@ if [[ $# -gt 0 ]]; then
 fi
 OUTPUT_PATH="${HPC_OUTPUT:-$RESULTS_DIR/hibrido.json}"
 
-comando="export OMP_NUM_THREADS=$THREADS; mpirun -np $NP --hostfile $HOSTFILE $ENGINE_DIR/agrochaco_hibrido --config $CONFIG_PATH --threads $THREADS --output $OUTPUT_PATH"
+comando="export OMP_NUM_THREADS=$THREADS; mpirun --bind-to none -np $NP --hostfile $HOSTFILE $ENGINE_DIR/agrochaco_hibrido --config $CONFIG_PATH --threads $THREADS --output $OUTPUT_PATH"
 echo "[hibrido] $comando"
 master_exec "$comando"

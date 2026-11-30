@@ -31,7 +31,7 @@ class Rendimiento(Base):
     hilos = Column(Integer, nullable=False, default=1, server_default=text("1"))
     procesos = Column(Integer, nullable=False, default=1, server_default=text("1"))
     nodos = Column(Integer, nullable=False, default=1, server_default=text("1"))
-    tiempo_segundos = Column(Numeric(12, 4), nullable=False)
+    tiempo_segundos = Column(Numeric(17, 9), nullable=False)
     speedup = Column(Numeric(10, 4), nullable=True)
     eficiencia = Column(Numeric(8, 4), nullable=True)
     repeticion = Column(

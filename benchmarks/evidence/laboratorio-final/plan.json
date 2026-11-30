@@ -1,0 +1,848 @@
+[
+  {
+    "runId": "strong_laboratorio_secuencial_p1_t1_warmup01",
+    "command": [
+      "docker",
+      "exec",
+      "-u",
+      "hpcuser",
+      "-e",
+      "HOME=/home/hpcuser",
+      "-e",
+      "HPC_CONFIG=/opt/agrochaco/results/fase9/laboratorio-final-real-v4/strong_laboratorio_secuencial_p1_t1_warmup01.config.json",
+      "-e",
+      "HPC_OUTPUT=/opt/agrochaco/results/fase9/laboratorio-final-real-v4/strong_laboratorio_secuencial_p1_t1_warmup01.result.json",
+      "-e",
+      "HPC_NP=1",
+      "-e",
+      "HPC_THREADS=1",
+      "agrochaco-master",
+      "/opt/agrochaco/motor/bin/agrochaco_secuencial",
+      "--config",
+      "/opt/agrochaco/results/fase9/laboratorio-final-real-v4/strong_laboratorio_secuencial_p1_t1_warmup01.config.json",
+      "--output",
+      "/opt/agrochaco/results/fase9/laboratorio-final-real-v4/strong_laboratorio_secuencial_p1_t1_warmup01.result.json",
+      "--days",
+      "120",
+      "--rows",
+      "300",
+      "--cols",
+      "300"
+    ],
+    "environment": {
+      "HPC_CONFIG": "/opt/agrochaco/results/fase9/laboratorio-final-real-v4/strong_laboratorio_secuencial_p1_t1_warmup01.config.json",
+      "HPC_OUTPUT": "/opt/agrochaco/results/fase9/laboratorio-final-real-v4/strong_laboratorio_secuencial_p1_t1_warmup01.result.json",
+      "HPC_NP": "1",
+      "HPC_THREADS": "1"
+    },
+    "launcher": "docker_exec"
+  },
+  {
+    "runId": "strong_laboratorio_secuencial_p1_t1_measured01",
+    "command": [
+      "docker",
+      "exec",
+      "-u",
+      "hpcuser",
+      "-e",
+      "HOME=/home/hpcuser",
+      "-e",
+      "HPC_CONFIG=/opt/agrochaco/results/fase9/laboratorio-final-real-v4/strong_laboratorio_secuencial_p1_t1_measured01.config.json",
+      "-e",
+      "HPC_OUTPUT=/opt/agrochaco/results/fase9/laboratorio-final-real-v4/strong_laboratorio_secuencial_p1_t1_measured01.result.json",
+      "-e",
+      "HPC_NP=1",
+      "-e",
+      "HPC_THREADS=1",
+      "agrochaco-master",
+      "/opt/agrochaco/motor/bin/agrochaco_secuencial",
+      "--config",
+      "/opt/agrochaco/results/fase9/laboratorio-final-real-v4/strong_laboratorio_secuencial_p1_t1_measured01.config.json",
+      "--output",
+      "/opt/agrochaco/results/fase9/laboratorio-final-real-v4/strong_laboratorio_secuencial_p1_t1_measured01.result.json",
+      "--days",
+      "120",
+      "--rows",
+      "300",
+      "--cols",
+      "300"
+    ],
+    "environment": {
+      "HPC_CONFIG": "/opt/agrochaco/results/fase9/laboratorio-final-real-v4/strong_laboratorio_secuencial_p1_t1_measured01.config.json",
+      "HPC_OUTPUT": "/opt/agrochaco/results/fase9/laboratorio-final-real-v4/strong_laboratorio_secuencial_p1_t1_measured01.result.json",
+      "HPC_NP": "1",
+      "HPC_THREADS": "1"
+    },
+    "launcher": "docker_exec"
+  },
+  {
+    "runId": "strong_laboratorio_secuencial_p1_t1_measured02",
+    "command": [
+      "docker",
+      "exec",
+      "-u",
+      "hpcuser",
+      "-e",
+      "HOME=/home/hpcuser",
+      "-e",
+      "HPC_CONFIG=/opt/agrochaco/results/fase9/laboratorio-final-real-v4/strong_laboratorio_secuencial_p1_t1_measured02.config.json",
+      "-e",
+      "HPC_OUTPUT=/opt/agrochaco/results/fase9/laboratorio-final-real-v4/strong_laboratorio_secuencial_p1_t1_measured02.result.json",
+      "-e",
+      "HPC_NP=1",
+      "-e",
+      "HPC_THREADS=1",
+      "agrochaco-master",
+      "/opt/agrochaco/motor/bin/agrochaco_secuencial",
+      "--config",
+      "/opt/agrochaco/results/fase9/laboratorio-final-real-v4/strong_laboratorio_secuencial_p1_t1_measured02.config.json",
+      "--output",
+      "/opt/agrochaco/results/fase9/laboratorio-final-real-v4/strong_laboratorio_secuencial_p1_t1_measured02.result.json",
+      "--days",
+      "120",
+      "--rows",
+      "300",
+      "--cols",
+      "300"
+    ],
+    "environment": {
+      "HPC_CONFIG": "/opt/agrochaco/results/fase9/laboratorio-final-real-v4/strong_laboratorio_secuencial_p1_t1_measured02.config.json",
+      "HPC_OUTPUT": "/opt/agrochaco/results/fase9/laboratorio-final-real-v4/strong_laboratorio_secuencial_p1_t1_measured02.result.json",
+      "HPC_NP": "1",
+      "HPC_THREADS": "1"
+    },
+    "launcher": "docker_exec"
+  },
+  {
+    "runId": "strong_laboratorio_secuencial_p1_t1_measured03",
+    "command": [
+      "docker",
+      "exec",
+      "-u",
+      "hpcuser",
+      "-e",
+      "HOME=/home/hpcuser",
+      "-e",
+      "HPC_CONFIG=/opt/agrochaco/results/fase9/laboratorio-final-real-v4/strong_laboratorio_secuencial_p1_t1_measured03.config.json",
+      "-e",
+      "HPC_OUTPUT=/opt/agrochaco/results/fase9/laboratorio-final-real-v4/strong_laboratorio_secuencial_p1_t1_measured03.result.json",
+      "-e",
+      "HPC_NP=1",
+      "-e",
+      "HPC_THREADS=1",
+      "agrochaco-master",
+      "/opt/agrochaco/motor/bin/agrochaco_secuencial",
+      "--config",
+      "/opt/agrochaco/results/fase9/laboratorio-final-real-v4/strong_laboratorio_secuencial_p1_t1_measured03.config.json",
+      "--output",
+      "/opt/agrochaco/results/fase9/laboratorio-final-real-v4/strong_laboratorio_secuencial_p1_t1_measured03.result.json",
+      "--days",
+      "120",
+      "--rows",
+      "300",
+      "--cols",
+      "300"
+    ],
+    "environment": {
+      "HPC_CONFIG": "/opt/agrochaco/results/fase9/laboratorio-final-real-v4/strong_laboratorio_secuencial_p1_t1_measured03.config.json",
+      "HPC_OUTPUT": "/opt/agrochaco/results/fase9/laboratorio-final-real-v4/strong_laboratorio_secuencial_p1_t1_measured03.result.json",
+      "HPC_NP": "1",
+      "HPC_THREADS": "1"
+    },
+    "launcher": "docker_exec"
+  },
+  {
+    "runId": "strong_laboratorio_secuencial_p1_t1_measured04",
+    "command": [
+      "docker",
+      "exec",
+      "-u",
+      "hpcuser",
+      "-e",
+      "HOME=/home/hpcuser",
+      "-e",
+      "HPC_CONFIG=/opt/agrochaco/results/fase9/laboratorio-final-real-v4/strong_laboratorio_secuencial_p1_t1_measured04.config.json",
+      "-e",
+      "HPC_OUTPUT=/opt/agrochaco/results/fase9/laboratorio-final-real-v4/strong_laboratorio_secuencial_p1_t1_measured04.result.json",
+      "-e",
+      "HPC_NP=1",
+      "-e",
+      "HPC_THREADS=1",
+      "agrochaco-master",
+      "/opt/agrochaco/motor/bin/agrochaco_secuencial",
+      "--config",
+      "/opt/agrochaco/results/fase9/laboratorio-final-real-v4/strong_laboratorio_secuencial_p1_t1_measured04.config.json",
+      "--output",
+      "/opt/agrochaco/results/fase9/laboratorio-final-real-v4/strong_laboratorio_secuencial_p1_t1_measured04.result.json",
+      "--days",
+      "120",
+      "--rows",
+      "300",
+      "--cols",
+      "300"
+    ],
+    "environment": {
+      "HPC_CONFIG": "/opt/agrochaco/results/fase9/laboratorio-final-real-v4/strong_laboratorio_secuencial_p1_t1_measured04.config.json",
+      "HPC_OUTPUT": "/opt/agrochaco/results/fase9/laboratorio-final-real-v4/strong_laboratorio_secuencial_p1_t1_measured04.result.json",
+      "HPC_NP": "1",
+      "HPC_THREADS": "1"
+    },
+    "launcher": "docker_exec"
+  },
+  {
+    "runId": "strong_laboratorio_secuencial_p1_t1_measured05",
+    "command": [
+      "docker",
+      "exec",
+      "-u",
+      "hpcuser",
+      "-e",
+      "HOME=/home/hpcuser",
+      "-e",
+      "HPC_CONFIG=/opt/agrochaco/results/fase9/laboratorio-final-real-v4/strong_laboratorio_secuencial_p1_t1_measured05.config.json",
+      "-e",
+      "HPC_OUTPUT=/opt/agrochaco/results/fase9/laboratorio-final-real-v4/strong_laboratorio_secuencial_p1_t1_measured05.result.json",
+      "-e",
+      "HPC_NP=1",
+      "-e",
+      "HPC_THREADS=1",
+      "agrochaco-master",
+      "/opt/agrochaco/motor/bin/agrochaco_secuencial",
+      "--config",
+      "/opt/agrochaco/results/fase9/laboratorio-final-real-v4/strong_laboratorio_secuencial_p1_t1_measured05.config.json",
+      "--output",
+      "/opt/agrochaco/results/fase9/laboratorio-final-real-v4/strong_laboratorio_secuencial_p1_t1_measured05.result.json",
+      "--days",
+      "120",
+      "--rows",
+      "300",
+      "--cols",
+      "300"
+    ],
+    "environment": {
+      "HPC_CONFIG": "/opt/agrochaco/results/fase9/laboratorio-final-real-v4/strong_laboratorio_secuencial_p1_t1_measured05.config.json",
+      "HPC_OUTPUT": "/opt/agrochaco/results/fase9/laboratorio-final-real-v4/strong_laboratorio_secuencial_p1_t1_measured05.result.json",
+      "HPC_NP": "1",
+      "HPC_THREADS": "1"
+    },
+    "launcher": "docker_exec"
+  },
+  {
+    "runId": "strong_laboratorio_openmp_p1_t2_warmup01",
+    "command": [
+      "docker",
+      "exec",
+      "-u",
+      "hpcuser",
+      "-e",
+      "HOME=/home/hpcuser",
+      "-e",
+      "HPC_CONFIG=/opt/agrochaco/results/fase9/laboratorio-final-real-v4/strong_laboratorio_openmp_p1_t2_warmup01.config.json",
+      "-e",
+      "HPC_OUTPUT=/opt/agrochaco/results/fase9/laboratorio-final-real-v4/strong_laboratorio_openmp_p1_t2_warmup01.result.json",
+      "-e",
+      "HPC_NP=1",
+      "-e",
+      "HPC_THREADS=2",
+      "-e",
+      "OMP_NUM_THREADS=2",
+      "agrochaco-master",
+      "/opt/agrochaco/motor/bin/agrochaco_openmp",
+      "--config",
+      "/opt/agrochaco/results/fase9/laboratorio-final-real-v4/strong_laboratorio_openmp_p1_t2_warmup01.config.json",
+      "--output",
+      "/opt/agrochaco/results/fase9/laboratorio-final-real-v4/strong_laboratorio_openmp_p1_t2_warmup01.result.json",
+      "--days",
+      "120",
+      "--rows",
+      "300",
+      "--cols",
+      "300",
+      "--threads",
+      "2"
+    ],
+    "environment": {
+      "HPC_CONFIG": "/opt/agrochaco/results/fase9/laboratorio-final-real-v4/strong_laboratorio_openmp_p1_t2_warmup01.config.json",
+      "HPC_OUTPUT": "/opt/agrochaco/results/fase9/laboratorio-final-real-v4/strong_laboratorio_openmp_p1_t2_warmup01.result.json",
+      "HPC_NP": "1",
+      "HPC_THREADS": "2",
+      "OMP_NUM_THREADS": "2"
+    },
+    "launcher": "docker_exec"
+  },
+  {
+    "runId": "strong_laboratorio_openmp_p1_t2_measured01",
+    "command": [
+      "docker",
+      "exec",
+      "-u",
+      "hpcuser",
+      "-e",
+      "HOME=/home/hpcuser",
+      "-e",
+      "HPC_CONFIG=/opt/agrochaco/results/fase9/laboratorio-final-real-v4/strong_laboratorio_openmp_p1_t2_measured01.config.json",
+      "-e",
+      "HPC_OUTPUT=/opt/agrochaco/results/fase9/laboratorio-final-real-v4/strong_laboratorio_openmp_p1_t2_measured01.result.json",
+      "-e",
+      "HPC_NP=1",
+      "-e",
+      "HPC_THREADS=2",
+      "-e",
+      "OMP_NUM_THREADS=2",
+      "agrochaco-master",
+      "/opt/agrochaco/motor/bin/agrochaco_openmp",
+      "--config",
+      "/opt/agrochaco/results/fase9/laboratorio-final-real-v4/strong_laboratorio_openmp_p1_t2_measured01.config.json",
+      "--output",
+      "/opt/agrochaco/results/fase9/laboratorio-final-real-v4/strong_laboratorio_openmp_p1_t2_measured01.result.json",
+      "--days",
+      "120",
+      "--rows",
+      "300",
+      "--cols",
+      "300",
+      "--threads",
+      "2"
+    ],
+    "environment": {
+      "HPC_CONFIG": "/opt/agrochaco/results/fase9/laboratorio-final-real-v4/strong_laboratorio_openmp_p1_t2_measured01.config.json",
+      "HPC_OUTPUT": "/opt/agrochaco/results/fase9/laboratorio-final-real-v4/strong_laboratorio_openmp_p1_t2_measured01.result.json",
+      "HPC_NP": "1",
+      "HPC_THREADS": "2",
+      "OMP_NUM_THREADS": "2"
+    },
+    "launcher": "docker_exec"
+  },
+  {
+    "runId": "strong_laboratorio_openmp_p1_t2_measured02",
+    "command": [
+      "docker",
+      "exec",
+      "-u",
+      "hpcuser",
+      "-e",
+      "HOME=/home/hpcuser",
+      "-e",
+      "HPC_CONFIG=/opt/agrochaco/results/fase9/laboratorio-final-real-v4/strong_laboratorio_openmp_p1_t2_measured02.config.json",
+      "-e",
+      "HPC_OUTPUT=/opt/agrochaco/results/fase9/laboratorio-final-real-v4/strong_laboratorio_openmp_p1_t2_measured02.result.json",
+      "-e",
+      "HPC_NP=1",
+      "-e",
+      "HPC_THREADS=2",
+      "-e",
+      "OMP_NUM_THREADS=2",
+      "agrochaco-master",
+      "/opt/agrochaco/motor/bin/agrochaco_openmp",
+      "--config",
+      "/opt/agrochaco/results/fase9/laboratorio-final-real-v4/strong_laboratorio_openmp_p1_t2_measured02.config.json",
+      "--output",
+      "/opt/agrochaco/results/fase9/laboratorio-final-real-v4/strong_laboratorio_openmp_p1_t2_measured02.result.json",
+      "--days",
+      "120",
+      "--rows",
+      "300",
+      "--cols",
+      "300",
+      "--threads",
+      "2"
+    ],
+    "environment": {
+      "HPC_CONFIG": "/opt/agrochaco/results/fase9/laboratorio-final-real-v4/strong_laboratorio_openmp_p1_t2_measured02.config.json",
+      "HPC_OUTPUT": "/opt/agrochaco/results/fase9/laboratorio-final-real-v4/strong_laboratorio_openmp_p1_t2_measured02.result.json",
+      "HPC_NP": "1",
+      "HPC_THREADS": "2",
+      "OMP_NUM_THREADS": "2"
+    },
+    "launcher": "docker_exec"
+  },
+  {
+    "runId": "strong_laboratorio_openmp_p1_t2_measured03",
+    "command": [
+      "docker",
+      "exec",
+      "-u",
+      "hpcuser",
+      "-e",
+      "HOME=/home/hpcuser",
+      "-e",
+      "HPC_CONFIG=/opt/agrochaco/results/fase9/laboratorio-final-real-v4/strong_laboratorio_openmp_p1_t2_measured03.config.json",
+      "-e",
+      "HPC_OUTPUT=/opt/agrochaco/results/fase9/laboratorio-final-real-v4/strong_laboratorio_openmp_p1_t2_measured03.result.json",
+      "-e",
+      "HPC_NP=1",
+      "-e",
+      "HPC_THREADS=2",
+      "-e",
+      "OMP_NUM_THREADS=2",
+      "agrochaco-master",
+      "/opt/agrochaco/motor/bin/agrochaco_openmp",
+      "--config",
+      "/opt/agrochaco/results/fase9/laboratorio-final-real-v4/strong_laboratorio_openmp_p1_t2_measured03.config.json",
+      "--output",
+      "/opt/agrochaco/results/fase9/laboratorio-final-real-v4/strong_laboratorio_openmp_p1_t2_measured03.result.json",
+      "--days",
+      "120",
+      "--rows",
+      "300",
+      "--cols",
+      "300",
+      "--threads",
+      "2"
+    ],
+    "environment": {
+      "HPC_CONFIG": "/opt/agrochaco/results/fase9/laboratorio-final-real-v4/strong_laboratorio_openmp_p1_t2_measured03.config.json",
+      "HPC_OUTPUT": "/opt/agrochaco/results/fase9/laboratorio-final-real-v4/strong_laboratorio_openmp_p1_t2_measured03.result.json",
+      "HPC_NP": "1",
+      "HPC_THREADS": "2",
+      "OMP_NUM_THREADS": "2"
+    },
+    "launcher": "docker_exec"
+  },
+  {
+    "runId": "strong_laboratorio_openmp_p1_t2_measured04",
+    "command": [
+      "docker",
+      "exec",
+      "-u",
+      "hpcuser",
+      "-e",
+      "HOME=/home/hpcuser",
+      "-e",
+      "HPC_CONFIG=/opt/agrochaco/results/fase9/laboratorio-final-real-v4/strong_laboratorio_openmp_p1_t2_measured04.config.json",
+      "-e",
+      "HPC_OUTPUT=/opt/agrochaco/results/fase9/laboratorio-final-real-v4/strong_laboratorio_openmp_p1_t2_measured04.result.json",
+      "-e",
+      "HPC_NP=1",
+      "-e",
+      "HPC_THREADS=2",
+      "-e",
+      "OMP_NUM_THREADS=2",
+      "agrochaco-master",
+      "/opt/agrochaco/motor/bin/agrochaco_openmp",
+      "--config",
+      "/opt/agrochaco/results/fase9/laboratorio-final-real-v4/strong_laboratorio_openmp_p1_t2_measured04.config.json",
+      "--output",
+      "/opt/agrochaco/results/fase9/laboratorio-final-real-v4/strong_laboratorio_openmp_p1_t2_measured04.result.json",
+      "--days",
+      "120",
+      "--rows",
+      "300",
+      "--cols",
+      "300",
+      "--threads",
+      "2"
+    ],
+    "environment": {
+      "HPC_CONFIG": "/opt/agrochaco/results/fase9/laboratorio-final-real-v4/strong_laboratorio_openmp_p1_t2_measured04.config.json",
+      "HPC_OUTPUT": "/opt/agrochaco/results/fase9/laboratorio-final-real-v4/strong_laboratorio_openmp_p1_t2_measured04.result.json",
+      "HPC_NP": "1",
+      "HPC_THREADS": "2",
+      "OMP_NUM_THREADS": "2"
+    },
+    "launcher": "docker_exec"
+  },
+  {
+    "runId": "strong_laboratorio_openmp_p1_t2_measured05",
+    "command": [
+      "docker",
+      "exec",
+      "-u",
+      "hpcuser",
+      "-e",
+      "HOME=/home/hpcuser",
+      "-e",
+      "HPC_CONFIG=/opt/agrochaco/results/fase9/laboratorio-final-real-v4/strong_laboratorio_openmp_p1_t2_measured05.config.json",
+      "-e",
+      "HPC_OUTPUT=/opt/agrochaco/results/fase9/laboratorio-final-real-v4/strong_laboratorio_openmp_p1_t2_measured05.result.json",
+      "-e",
+      "HPC_NP=1",
+      "-e",
+      "HPC_THREADS=2",
+      "-e",
+      "OMP_NUM_THREADS=2",
+      "agrochaco-master",
+      "/opt/agrochaco/motor/bin/agrochaco_openmp",
+      "--config",
+      "/opt/agrochaco/results/fase9/laboratorio-final-real-v4/strong_laboratorio_openmp_p1_t2_measured05.config.json",
+      "--output",
+      "/opt/agrochaco/results/fase9/laboratorio-final-real-v4/strong_laboratorio_openmp_p1_t2_measured05.result.json",
+      "--days",
+      "120",
+      "--rows",
+      "300",
+      "--cols",
+      "300",
+      "--threads",
+      "2"
+    ],
+    "environment": {
+      "HPC_CONFIG": "/opt/agrochaco/results/fase9/laboratorio-final-real-v4/strong_laboratorio_openmp_p1_t2_measured05.config.json",
+      "HPC_OUTPUT": "/opt/agrochaco/results/fase9/laboratorio-final-real-v4/strong_laboratorio_openmp_p1_t2_measured05.result.json",
+      "HPC_NP": "1",
+      "HPC_THREADS": "2",
+      "OMP_NUM_THREADS": "2"
+    },
+    "launcher": "docker_exec"
+  },
+  {
+    "runId": "strong_laboratorio_mpi_p2_t1_warmup01",
+    "command": [
+      "bash",
+      "hpc/scripts/run-mpi.sh",
+      "/opt/agrochaco/results/fase9/laboratorio-final-real-v4/strong_laboratorio_mpi_p2_t1_warmup01.config.json"
+    ],
+    "environment": {
+      "HPC_CONFIG": "/opt/agrochaco/results/fase9/laboratorio-final-real-v4/strong_laboratorio_mpi_p2_t1_warmup01.config.json",
+      "HPC_OUTPUT": "/opt/agrochaco/results/fase9/laboratorio-final-real-v4/strong_laboratorio_mpi_p2_t1_warmup01.result.json",
+      "HPC_NP": "2",
+      "HPC_THREADS": "1"
+    },
+    "launcher": "hpc/scripts/run-mpi.sh"
+  },
+  {
+    "runId": "strong_laboratorio_mpi_p2_t1_measured01",
+    "command": [
+      "bash",
+      "hpc/scripts/run-mpi.sh",
+      "/opt/agrochaco/results/fase9/laboratorio-final-real-v4/strong_laboratorio_mpi_p2_t1_measured01.config.json"
+    ],
+    "environment": {
+      "HPC_CONFIG": "/opt/agrochaco/results/fase9/laboratorio-final-real-v4/strong_laboratorio_mpi_p2_t1_measured01.config.json",
+      "HPC_OUTPUT": "/opt/agrochaco/results/fase9/laboratorio-final-real-v4/strong_laboratorio_mpi_p2_t1_measured01.result.json",
+      "HPC_NP": "2",
+      "HPC_THREADS": "1"
+    },
+    "launcher": "hpc/scripts/run-mpi.sh"
+  },
+  {
+    "runId": "strong_laboratorio_mpi_p2_t1_measured02",
+    "command": [
+      "bash",
+      "hpc/scripts/run-mpi.sh",
+      "/opt/agrochaco/results/fase9/laboratorio-final-real-v4/strong_laboratorio_mpi_p2_t1_measured02.config.json"
+    ],
+    "environment": {
+      "HPC_CONFIG": "/opt/agrochaco/results/fase9/laboratorio-final-real-v4/strong_laboratorio_mpi_p2_t1_measured02.config.json",
+      "HPC_OUTPUT": "/opt/agrochaco/results/fase9/laboratorio-final-real-v4/strong_laboratorio_mpi_p2_t1_measured02.result.json",
+      "HPC_NP": "2",
+      "HPC_THREADS": "1"
+    },
+    "launcher": "hpc/scripts/run-mpi.sh"
+  },
+  {
+    "runId": "strong_laboratorio_mpi_p2_t1_measured03",
+    "command": [
+      "bash",
+      "hpc/scripts/run-mpi.sh",
+      "/opt/agrochaco/results/fase9/laboratorio-final-real-v4/strong_laboratorio_mpi_p2_t1_measured03.config.json"
+    ],
+    "environment": {
+      "HPC_CONFIG": "/opt/agrochaco/results/fase9/laboratorio-final-real-v4/strong_laboratorio_mpi_p2_t1_measured03.config.json",
+      "HPC_OUTPUT": "/opt/agrochaco/results/fase9/laboratorio-final-real-v4/strong_laboratorio_mpi_p2_t1_measured03.result.json",
+      "HPC_NP": "2",
+      "HPC_THREADS": "1"
+    },
+    "launcher": "hpc/scripts/run-mpi.sh"
+  },
+  {
+    "runId": "strong_laboratorio_mpi_p2_t1_measured04",
+    "command": [
+      "bash",
+      "hpc/scripts/run-mpi.sh",
+      "/opt/agrochaco/results/fase9/laboratorio-final-real-v4/strong_laboratorio_mpi_p2_t1_measured04.config.json"
+    ],
+    "environment": {
+      "HPC_CONFIG": "/opt/agrochaco/results/fase9/laboratorio-final-real-v4/strong_laboratorio_mpi_p2_t1_measured04.config.json",
+      "HPC_OUTPUT": "/opt/agrochaco/results/fase9/laboratorio-final-real-v4/strong_laboratorio_mpi_p2_t1_measured04.result.json",
+      "HPC_NP": "2",
+      "HPC_THREADS": "1"
+    },
+    "launcher": "hpc/scripts/run-mpi.sh"
+  },
+  {
+    "runId": "strong_laboratorio_mpi_p2_t1_measured05",
+    "command": [
+      "bash",
+      "hpc/scripts/run-mpi.sh",
+      "/opt/agrochaco/results/fase9/laboratorio-final-real-v4/strong_laboratorio_mpi_p2_t1_measured05.config.json"
+    ],
+    "environment": {
+      "HPC_CONFIG": "/opt/agrochaco/results/fase9/laboratorio-final-real-v4/strong_laboratorio_mpi_p2_t1_measured05.config.json",
+      "HPC_OUTPUT": "/opt/agrochaco/results/fase9/laboratorio-final-real-v4/strong_laboratorio_mpi_p2_t1_measured05.result.json",
+      "HPC_NP": "2",
+      "HPC_THREADS": "1"
+    },
+    "launcher": "hpc/scripts/run-mpi.sh"
+  },
+  {
+    "runId": "strong_laboratorio_mpi_p3_t1_warmup01",
+    "command": [
+      "bash",
+      "hpc/scripts/run-mpi.sh",
+      "/opt/agrochaco/results/fase9/laboratorio-final-real-v4/strong_laboratorio_mpi_p3_t1_warmup01.config.json"
+    ],
+    "environment": {
+      "HPC_CONFIG": "/opt/agrochaco/results/fase9/laboratorio-final-real-v4/strong_laboratorio_mpi_p3_t1_warmup01.config.json",
+      "HPC_OUTPUT": "/opt/agrochaco/results/fase9/laboratorio-final-real-v4/strong_laboratorio_mpi_p3_t1_warmup01.result.json",
+      "HPC_NP": "3",
+      "HPC_THREADS": "1"
+    },
+    "launcher": "hpc/scripts/run-mpi.sh"
+  },
+  {
+    "runId": "strong_laboratorio_mpi_p3_t1_measured01",
+    "command": [
+      "bash",
+      "hpc/scripts/run-mpi.sh",
+      "/opt/agrochaco/results/fase9/laboratorio-final-real-v4/strong_laboratorio_mpi_p3_t1_measured01.config.json"
+    ],
+    "environment": {
+      "HPC_CONFIG": "/opt/agrochaco/results/fase9/laboratorio-final-real-v4/strong_laboratorio_mpi_p3_t1_measured01.config.json",
+      "HPC_OUTPUT": "/opt/agrochaco/results/fase9/laboratorio-final-real-v4/strong_laboratorio_mpi_p3_t1_measured01.result.json",
+      "HPC_NP": "3",
+      "HPC_THREADS": "1"
+    },
+    "launcher": "hpc/scripts/run-mpi.sh"
+  },
+  {
+    "runId": "strong_laboratorio_mpi_p3_t1_measured02",
+    "command": [
+      "bash",
+      "hpc/scripts/run-mpi.sh",
+      "/opt/agrochaco/results/fase9/laboratorio-final-real-v4/strong_laboratorio_mpi_p3_t1_measured02.config.json"
+    ],
+    "environment": {
+      "HPC_CONFIG": "/opt/agrochaco/results/fase9/laboratorio-final-real-v4/strong_laboratorio_mpi_p3_t1_measured02.config.json",
+      "HPC_OUTPUT": "/opt/agrochaco/results/fase9/laboratorio-final-real-v4/strong_laboratorio_mpi_p3_t1_measured02.result.json",
+      "HPC_NP": "3",
+      "HPC_THREADS": "1"
+    },
+    "launcher": "hpc/scripts/run-mpi.sh"
+  },
+  {
+    "runId": "strong_laboratorio_mpi_p3_t1_measured03",
+    "command": [
+      "bash",
+      "hpc/scripts/run-mpi.sh",
+      "/opt/agrochaco/results/fase9/laboratorio-final-real-v4/strong_laboratorio_mpi_p3_t1_measured03.config.json"
+    ],
+    "environment": {
+      "HPC_CONFIG": "/opt/agrochaco/results/fase9/laboratorio-final-real-v4/strong_laboratorio_mpi_p3_t1_measured03.config.json",
+      "HPC_OUTPUT": "/opt/agrochaco/results/fase9/laboratorio-final-real-v4/strong_laboratorio_mpi_p3_t1_measured03.result.json",
+      "HPC_NP": "3",
+      "HPC_THREADS": "1"
+    },
+    "launcher": "hpc/scripts/run-mpi.sh"
+  },
+  {
+    "runId": "strong_laboratorio_mpi_p3_t1_measured04",
+    "command": [
+      "bash",
+      "hpc/scripts/run-mpi.sh",
+      "/opt/agrochaco/results/fase9/laboratorio-final-real-v4/strong_laboratorio_mpi_p3_t1_measured04.config.json"
+    ],
+    "environment": {
+      "HPC_CONFIG": "/opt/agrochaco/results/fase9/laboratorio-final-real-v4/strong_laboratorio_mpi_p3_t1_measured04.config.json",
+      "HPC_OUTPUT": "/opt/agrochaco/results/fase9/laboratorio-final-real-v4/strong_laboratorio_mpi_p3_t1_measured04.result.json",
+      "HPC_NP": "3",
+      "HPC_THREADS": "1"
+    },
+    "launcher": "hpc/scripts/run-mpi.sh"
+  },
+  {
+    "runId": "strong_laboratorio_mpi_p3_t1_measured05",
+    "command": [
+      "bash",
+      "hpc/scripts/run-mpi.sh",
+      "/opt/agrochaco/results/fase9/laboratorio-final-real-v4/strong_laboratorio_mpi_p3_t1_measured05.config.json"
+    ],
+    "environment": {
+      "HPC_CONFIG": "/opt/agrochaco/results/fase9/laboratorio-final-real-v4/strong_laboratorio_mpi_p3_t1_measured05.config.json",
+      "HPC_OUTPUT": "/opt/agrochaco/results/fase9/laboratorio-final-real-v4/strong_laboratorio_mpi_p3_t1_measured05.result.json",
+      "HPC_NP": "3",
+      "HPC_THREADS": "1"
+    },
+    "launcher": "hpc/scripts/run-mpi.sh"
+  },
+  {
+    "runId": "strong_laboratorio_hibrido_p2_t2_warmup01",
+    "command": [
+      "bash",
+      "hpc/scripts/run-hybrid.sh",
+      "/opt/agrochaco/results/fase9/laboratorio-final-real-v4/strong_laboratorio_hibrido_p2_t2_warmup01.config.json"
+    ],
+    "environment": {
+      "HPC_CONFIG": "/opt/agrochaco/results/fase9/laboratorio-final-real-v4/strong_laboratorio_hibrido_p2_t2_warmup01.config.json",
+      "HPC_OUTPUT": "/opt/agrochaco/results/fase9/laboratorio-final-real-v4/strong_laboratorio_hibrido_p2_t2_warmup01.result.json",
+      "HPC_NP": "2",
+      "HPC_THREADS": "2"
+    },
+    "launcher": "hpc/scripts/run-hybrid.sh"
+  },
+  {
+    "runId": "strong_laboratorio_hibrido_p2_t2_measured01",
+    "command": [
+      "bash",
+      "hpc/scripts/run-hybrid.sh",
+      "/opt/agrochaco/results/fase9/laboratorio-final-real-v4/strong_laboratorio_hibrido_p2_t2_measured01.config.json"
+    ],
+    "environment": {
+      "HPC_CONFIG": "/opt/agrochaco/results/fase9/laboratorio-final-real-v4/strong_laboratorio_hibrido_p2_t2_measured01.config.json",
+      "HPC_OUTPUT": "/opt/agrochaco/results/fase9/laboratorio-final-real-v4/strong_laboratorio_hibrido_p2_t2_measured01.result.json",
+      "HPC_NP": "2",
+      "HPC_THREADS": "2"
+    },
+    "launcher": "hpc/scripts/run-hybrid.sh"
+  },
+  {
+    "runId": "strong_laboratorio_hibrido_p2_t2_measured02",
+    "command": [
+      "bash",
+      "hpc/scripts/run-hybrid.sh",
+      "/opt/agrochaco/results/fase9/laboratorio-final-real-v4/strong_laboratorio_hibrido_p2_t2_measured02.config.json"
+    ],
+    "environment": {
+      "HPC_CONFIG": "/opt/agrochaco/results/fase9/laboratorio-final-real-v4/strong_laboratorio_hibrido_p2_t2_measured02.config.json",
+      "HPC_OUTPUT": "/opt/agrochaco/results/fase9/laboratorio-final-real-v4/strong_laboratorio_hibrido_p2_t2_measured02.result.json",
+      "HPC_NP": "2",
+      "HPC_THREADS": "2"
+    },
+    "launcher": "hpc/scripts/run-hybrid.sh"
+  },
+  {
+    "runId": "strong_laboratorio_hibrido_p2_t2_measured03",
+    "command": [
+      "bash",
+      "hpc/scripts/run-hybrid.sh",
+      "/opt/agrochaco/results/fase9/laboratorio-final-real-v4/strong_laboratorio_hibrido_p2_t2_measured03.config.json"
+    ],
+    "environment": {
+      "HPC_CONFIG": "/opt/agrochaco/results/fase9/laboratorio-final-real-v4/strong_laboratorio_hibrido_p2_t2_measured03.config.json",
+      "HPC_OUTPUT": "/opt/agrochaco/results/fase9/laboratorio-final-real-v4/strong_laboratorio_hibrido_p2_t2_measured03.result.json",
+      "HPC_NP": "2",
+      "HPC_THREADS": "2"
+    },
+    "launcher": "hpc/scripts/run-hybrid.sh"
+  },
+  {
+    "runId": "strong_laboratorio_hibrido_p2_t2_measured04",
+    "command": [
+      "bash",
+      "hpc/scripts/run-hybrid.sh",
+      "/opt/agrochaco/results/fase9/laboratorio-final-real-v4/strong_laboratorio_hibrido_p2_t2_measured04.config.json"
+    ],
+    "environment": {
+      "HPC_CONFIG": "/opt/agrochaco/results/fase9/laboratorio-final-real-v4/strong_laboratorio_hibrido_p2_t2_measured04.config.json",
+      "HPC_OUTPUT": "/opt/agrochaco/results/fase9/laboratorio-final-real-v4/strong_laboratorio_hibrido_p2_t2_measured04.result.json",
+      "HPC_NP": "2",
+      "HPC_THREADS": "2"
+    },
+    "launcher": "hpc/scripts/run-hybrid.sh"
+  },
+  {
+    "runId": "strong_laboratorio_hibrido_p2_t2_measured05",
+    "command": [
+      "bash",
+      "hpc/scripts/run-hybrid.sh",
+      "/opt/agrochaco/results/fase9/laboratorio-final-real-v4/strong_laboratorio_hibrido_p2_t2_measured05.config.json"
+    ],
+    "environment": {
+      "HPC_CONFIG": "/opt/agrochaco/results/fase9/laboratorio-final-real-v4/strong_laboratorio_hibrido_p2_t2_measured05.config.json",
+      "HPC_OUTPUT": "/opt/agrochaco/results/fase9/laboratorio-final-real-v4/strong_laboratorio_hibrido_p2_t2_measured05.result.json",
+      "HPC_NP": "2",
+      "HPC_THREADS": "2"
+    },
+    "launcher": "hpc/scripts/run-hybrid.sh"
+  },
+  {
+    "runId": "strong_laboratorio_hibrido_p3_t2_warmup01",
+    "command": [
+      "bash",
+      "hpc/scripts/run-hybrid.sh",
+      "/opt/agrochaco/results/fase9/laboratorio-final-real-v4/strong_laboratorio_hibrido_p3_t2_warmup01.config.json"
+    ],
+    "environment": {
+      "HPC_CONFIG": "/opt/agrochaco/results/fase9/laboratorio-final-real-v4/strong_laboratorio_hibrido_p3_t2_warmup01.config.json",
+      "HPC_OUTPUT": "/opt/agrochaco/results/fase9/laboratorio-final-real-v4/strong_laboratorio_hibrido_p3_t2_warmup01.result.json",
+      "HPC_NP": "3",
+      "HPC_THREADS": "2"
+    },
+    "launcher": "hpc/scripts/run-hybrid.sh"
+  },
+  {
+    "runId": "strong_laboratorio_hibrido_p3_t2_measured01",
+    "command": [
+      "bash",
+      "hpc/scripts/run-hybrid.sh",
+      "/opt/agrochaco/results/fase9/laboratorio-final-real-v4/strong_laboratorio_hibrido_p3_t2_measured01.config.json"
+    ],
+    "environment": {
+      "HPC_CONFIG": "/opt/agrochaco/results/fase9/laboratorio-final-real-v4/strong_laboratorio_hibrido_p3_t2_measured01.config.json",
+      "HPC_OUTPUT": "/opt/agrochaco/results/fase9/laboratorio-final-real-v4/strong_laboratorio_hibrido_p3_t2_measured01.result.json",
+      "HPC_NP": "3",
+      "HPC_THREADS": "2"
+    },
+    "launcher": "hpc/scripts/run-hybrid.sh"
+  },
+  {
+    "runId": "strong_laboratorio_hibrido_p3_t2_measured02",
+    "command": [
+      "bash",
+      "hpc/scripts/run-hybrid.sh",
+      "/opt/agrochaco/results/fase9/laboratorio-final-real-v4/strong_laboratorio_hibrido_p3_t2_measured02.config.json"
+    ],
+    "environment": {
+      "HPC_CONFIG": "/opt/agrochaco/results/fase9/laboratorio-final-real-v4/strong_laboratorio_hibrido_p3_t2_measured02.config.json",
+      "HPC_OUTPUT": "/opt/agrochaco/results/fase9/laboratorio-final-real-v4/strong_laboratorio_hibrido_p3_t2_measured02.result.json",
+      "HPC_NP": "3",
+      "HPC_THREADS": "2"
+    },
+    "launcher": "hpc/scripts/run-hybrid.sh"
+  },
+  {
+    "runId": "strong_laboratorio_hibrido_p3_t2_measured03",
+    "command": [
+      "bash",
+      "hpc/scripts/run-hybrid.sh",
+      "/opt/agrochaco/results/fase9/laboratorio-final-real-v4/strong_laboratorio_hibrido_p3_t2_measured03.config.json"
+    ],
+    "environment": {
+      "HPC_CONFIG": "/opt/agrochaco/results/fase9/laboratorio-final-real-v4/strong_laboratorio_hibrido_p3_t2_measured03.config.json",
+      "HPC_OUTPUT": "/opt/agrochaco/results/fase9/laboratorio-final-real-v4/strong_laboratorio_hibrido_p3_t2_measured03.result.json",
+      "HPC_NP": "3",
+      "HPC_THREADS": "2"
+    },
+    "launcher": "hpc/scripts/run-hybrid.sh"
+  },
+  {
+    "runId": "strong_laboratorio_hibrido_p3_t2_measured04",
+    "command": [
+      "bash",
+      "hpc/scripts/run-hybrid.sh",
+      "/opt/agrochaco/results/fase9/laboratorio-final-real-v4/strong_laboratorio_hibrido_p3_t2_measured04.config.json"
+    ],
+    "environment": {
+      "HPC_CONFIG": "/opt/agrochaco/results/fase9/laboratorio-final-real-v4/strong_laboratorio_hibrido_p3_t2_measured04.config.json",
+      "HPC_OUTPUT": "/opt/agrochaco/results/fase9/laboratorio-final-real-v4/strong_laboratorio_hibrido_p3_t2_measured04.result.json",
+      "HPC_NP": "3",
+      "HPC_THREADS": "2"
+    },
+    "launcher": "hpc/scripts/run-hybrid.sh"
+  },
+  {
+    "runId": "strong_laboratorio_hibrido_p3_t2_measured05",
+    "command": [
+      "bash",
+      "hpc/scripts/run-hybrid.sh",
+      "/opt/agrochaco/results/fase9/laboratorio-final-real-v4/strong_laboratorio_hibrido_p3_t2_measured05.config.json"
+    ],
+    "environment": {
+      "HPC_CONFIG": "/opt/agrochaco/results/fase9/laboratorio-final-real-v4/strong_laboratorio_hibrido_p3_t2_measured05.config.json",
+      "HPC_OUTPUT": "/opt/agrochaco/results/fase9/laboratorio-final-real-v4/strong_laboratorio_hibrido_p3_t2_measured05.result.json",
+      "HPC_NP": "3",
+      "HPC_THREADS": "2"
+    },
+    "launcher": "hpc/scripts/run-hybrid.sh"
+  }
+]
