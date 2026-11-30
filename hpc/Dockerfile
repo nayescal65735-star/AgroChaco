@@ -12,6 +12,7 @@ RUN apt-get update \
         openssh-server \
         openssh-client \
         procps \
+        python3 \
         ca-certificates \
     && rm -rf /var/lib/apt/lists/*
 

@@ -1,12 +1,18 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-source "$SCRIPT_DIR/common.sh"
+# Configuracion interna del contenedor HPC.
+# No depender de funciones Docker destinadas al host.
+CPUS_PER_NODE="${HPC_CPUS_PER_NODE:-2}"
+
+if [[ ! "$CPUS_PER_NODE" =~ ^[1-9][0-9]*$ ]]; then
+    echo "[remote-launch] cuota CPU por nodo invalida" >&2
+    exit 2
+fi
 
 JOB="${1:-}"
 NP="${2:-}"
-HOSTFILE="${3:-$HOSTFILE}"
+HOSTFILE="${3:-}"
 ENGINE="${4:-}"
 CONFIG="${5:-}"
 OUTPUT="${6:-}"
@@ -70,6 +76,10 @@ if [[ "$ENGINE" == */agrochaco_hibrido ]]; then
     argumentos+=(--threads "$THREADS")
 fi
 
+export OMP_NUM_THREADS="$THREADS"
+export AGROCHACO_HPC_JOB_TOKEN="$JOB"
+
 exec mpirun -np "$NP" --hostfile "$HOSTFILE" \
-    env OMP_NUM_THREADS="$THREADS" AGROCHACO_HPC_JOB_TOKEN="$JOB" \
+    -x OMP_NUM_THREADS \
+    -x AGROCHACO_HPC_JOB_TOKEN \
     "$ENGINE" "${argumentos[@]}"
