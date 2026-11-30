@@ -166,6 +166,43 @@ export interface SpatialCell {
   riskLevel: 'bajo' | 'moderado' | 'severo' | 'critico';
 }
 
+export interface ExecutionEnvironment {
+  mode: 'local' | 'distributed';
+  engine: string;
+  requested: { processes: number; threads: number; nodes: number };
+  planned?: {
+    processes: number;
+    threads: number;
+    nodes: string[];
+    nodeCount: number;
+    slots?: Record<string, number>;
+    cpuBudget?: number;
+    distribution?: Record<string, { processes: number; threads: number; cpuUsed: number }>;
+  };
+  effective: {
+    processes: number;
+    threads: number;
+    nodes: string[];
+    nodeCount: number;
+    slots?: Record<string, number>;
+    cpuBudget?: number;
+    nodeNamesAvailable?: boolean;
+  };
+  observed?: {
+    placementObserved: boolean;
+    consistent: boolean;
+    hosts: string[];
+    ranks: Array<{ rank: number; size: number; host: string }>;
+    source: string | null;
+  };
+  placementObserved: boolean;
+  observedHosts: string[];
+  observedRanks: Array<{ rank: number; size: number; host: string }>;
+  master: string | null;
+  hostfile: string | null;
+  ssh: Record<string, unknown> | null;
+}
+
 export interface SimulationResult {
   id: string;
   config: SimulationConfig;
@@ -177,6 +214,8 @@ export interface SimulationResult {
   executionTimeSeconds?: number;
   speedup?: number | null;
   efficiency?: number | null;
+  executionEnvironment?: ExecutionEnvironment;
+  executionResources?: { processes: number; threads: number; nodes: number };
   averageCWSI?: number;
   soilMoistureFinalPercent?: number;
   yieldLossPercent?: number;

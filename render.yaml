@@ -1,0 +1,89 @@
+services:
+  - type: web
+    name: agrochaco-web
+    runtime: docker
+    plan: 0.5c-512mb
+    region: oregon
+    dockerfilePath: ./frontend/Dockerfile
+    dockerContext: .
+    dockerCommand: nginx -g 'daemon off;'
+    healthCheckPath: /
+    maxShutdownDelaySeconds: 30
+    envVars:
+      - key: PORT
+        value: 10000
+      - key: VITE_API_URL
+        sync: false
+
+  - type: web
+    name: agrochaco-api
+    runtime: docker
+    plan: 1c-2g
+    region: oregon
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: .
+    preDeployCommand: cd /app/backend && alembic upgrade head
+    dockerCommand: sh -c 'exec uvicorn app.main:app --host 0.0.0.0 --port "$PORT"'
+    healthCheckPath: /api/health
+    maxShutdownDelaySeconds: 60
+    envVars:
+      - key: PORT
+        value: 10000
+      - key: DATABASE_URL
+        fromDatabase:
+          name: agrochaco-db
+          property: connectionString
+      - key: CORS_ALLOW_ORIGINS
+        sync: false
+      - key: AGROCHACO_MPI_EXECUTION
+        value: local
+      - key: AGROCHACO_HPC_MAX_PROCESSES
+        value: '1'
+      - key: AGROCHACO_HPC_MAX_THREADS
+        value: '1'
+      - key: AGROCHACO_HPC_MAX_NODES
+        value: '1'
+      - key: AGROCHACO_HPC_CPU_UNITS_PER_NODE
+        value: '1'
+      - key: LOG_LEVEL
+        value: INFO
+
+  - type: worker
+    name: agrochaco-worker
+    runtime: docker
+    plan: 1c-2g
+    region: oregon
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: .
+    dockerCommand: sh -c 'python -m app.deploy.wait_for_schema && exec python -m app.workers.simulation_worker --loop'
+    maxShutdownDelaySeconds: 120
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: agrochaco-db
+          property: connectionString
+      - key: CORS_ALLOW_ORIGINS
+        sync: false
+      - key: AGROCHACO_MPI_EXECUTION
+        value: local
+      - key: AGROCHACO_HPC_MAX_PROCESSES
+        value: '1'
+      - key: AGROCHACO_HPC_MAX_THREADS
+        value: '1'
+      - key: AGROCHACO_HPC_MAX_NODES
+        value: '1'
+      - key: AGROCHACO_HPC_CPU_UNITS_PER_NODE
+        value: '1'
+      - key: WORKER_IDLE_WAIT_SECONDS
+        value: '2'
+      - key: LOG_LEVEL
+        value: INFO
+
+databases:
+  - name: agrochaco-db
+    region: oregon
+    plan: 0.1c-256mb
+    databaseName: agrochaco
+    user: agrochaco_user
+    diskSizeGB: 15
+    ipAllowList: []

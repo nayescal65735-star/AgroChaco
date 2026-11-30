@@ -9,7 +9,7 @@ from uuid import uuid4
 from fastapi import APIRouter, Depends, HTTPException, Query, Response, status as http_status
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, object_session
 
 from app.db.database import get_db
 from app.db.repository import SimulationRepository
@@ -253,19 +253,27 @@ def _format_simulation_response(sim: Simulacion) -> dict[str, Any]:
             if ultimo_rendimiento.eficiencia is not None
             else None
         )
+        response_data["executionResources"] = {
+            "processes": int(ultimo_rendimiento.procesos),
+            "threads": int(ultimo_rendimiento.hilos),
+            "nodes": int(ultimo_rendimiento.nodos),
+        }
 
     # Adjuntar métricas agronómicas si existen registradas en PostgreSQL
     if sim.resultado:
         response_data["averageCWSI"] = float(sim.resultado.deficit_medio)
         response_data["soilMoistureFinalPercent"] = float(sim.resultado.agua_final_media)
 
-        # Recuperar JSON detallado desde archivo_detalle si existe en disco y es seguro
-        if sim.resultado.archivo_detalle:
+        detalles = None
+        db = object_session(sim)
+        if db is not None:
+            detalles = SimulationRepository.obtener_detalle_resultado(db, sim.id)
+
+        if detalles is None and sim.resultado.archivo_detalle:
             archivo_path = Path(sim.resultado.archivo_detalle)
             if not archivo_path.is_absolute():
                 archivo_path = PROJECT_ROOT / archivo_path
 
-            # Resolución canónica y comprobación estricta de confinamiento en results/simulations
             allowed_dir = (PROJECT_ROOT / "results" / "simulations").resolve()
             try:
                 archivo_path = archivo_path.resolve()
@@ -276,33 +284,37 @@ def _format_simulation_response(sim: Simulacion) -> dict[str, Any]:
             if es_valido:
                 try:
                     with open(archivo_path, "r", encoding="utf-8") as f:
-                        detalles = json.load(f)
-
-                    if isinstance(detalles, dict):
-                        if "timelineData" in detalles:
-                            response_data["timelineData"] = detalles["timelineData"]
-                        if "waterBalanceSummary" in detalles:
-                            response_data["waterBalanceSummary"] = detalles["waterBalanceSummary"]
-                        if "spatialGrid" in detalles:
-                            response_data["spatialGrid"] = detalles["spatialGrid"]
-                        if "logs" in detalles:
-                            response_data["logs"] = detalles["logs"]
-                        if "yieldLossPercent" in detalles:
-                            response_data["yieldLossPercent"] = float(detalles["yieldLossPercent"])
-                        if "estimatedYieldTnHa" in detalles:
-                            response_data["estimatedYieldTnHa"] = float(detalles["estimatedYieldTnHa"])
-                        if "nominalYieldTnHa" in detalles:
-                            response_data["nominalYieldTnHa"] = float(detalles["nominalYieldTnHa"])
-                        if "waterDeficitMm" in detalles:
-                            response_data["waterDeficitMm"] = float(detalles["waterDeficitMm"])
-                        if "memoryUsageMb" in detalles:
-                            response_data["memoryUsageMb"] = float(detalles["memoryUsageMb"])
-                        if "currentDay" in detalles:
-                            response_data["currentDay"] = detalles["currentDay"]
-                        if "completedAt" in detalles and detalles["completedAt"]:
-                            response_data["completedAt"] = detalles["completedAt"]
+                        candidato = json.load(f)
+                    if isinstance(candidato, dict):
+                        detalles = candidato
                 except Exception:
                     pass
+
+        if isinstance(detalles, dict):
+            if "timelineData" in detalles:
+                response_data["timelineData"] = detalles["timelineData"]
+            if "waterBalanceSummary" in detalles:
+                response_data["waterBalanceSummary"] = detalles["waterBalanceSummary"]
+            if "spatialGrid" in detalles:
+                response_data["spatialGrid"] = detalles["spatialGrid"]
+            if "logs" in detalles:
+                response_data["logs"] = detalles["logs"]
+            if "yieldLossPercent" in detalles:
+                response_data["yieldLossPercent"] = float(detalles["yieldLossPercent"])
+            if "estimatedYieldTnHa" in detalles:
+                response_data["estimatedYieldTnHa"] = float(detalles["estimatedYieldTnHa"])
+            if "nominalYieldTnHa" in detalles:
+                response_data["nominalYieldTnHa"] = float(detalles["nominalYieldTnHa"])
+            if "waterDeficitMm" in detalles:
+                response_data["waterDeficitMm"] = float(detalles["waterDeficitMm"])
+            if "memoryUsageMb" in detalles:
+                response_data["memoryUsageMb"] = float(detalles["memoryUsageMb"])
+            if "currentDay" in detalles:
+                response_data["currentDay"] = detalles["currentDay"]
+            if "completedAt" in detalles and detalles["completedAt"]:
+                response_data["completedAt"] = detalles["completedAt"]
+            if isinstance(detalles.get("executionEnvironment"), dict):
+                response_data["executionEnvironment"] = detalles["executionEnvironment"]
 
     return response_data
 

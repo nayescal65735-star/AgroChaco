@@ -487,3 +487,117 @@ def test_migracion_004_repara_y_consolida_sin_tocar_resultados():
     finally:
         with admin() as conn:
             conn.execute(f'DROP DATABASE IF EXISTS "{db_tmp}" WITH (FORCE)')
+
+
+def test_migracion_005_hereda_base_de_004_original():
+    cfg = dotenv_values(ROOT / ".env")
+    host = cfg.get("POSTGRES_HOST", "localhost")
+    port = int(cfg.get("POSTGRES_PORT", "5432"))
+    usuario, clave = cfg["POSTGRES_USER"], cfg["POSTGRES_PASSWORD"]
+    db_tmp = f"agrochaco_005_legacy_{uuid.uuid4().hex[:8]}"
+
+    def admin():
+        return psycopg.connect(
+            host=host, port=port, dbname="postgres", user=usuario, password=clave, autocommit=True
+        )
+
+    def temporal():
+        return psycopg.connect(
+            host=host, port=port, dbname=db_tmp, user=usuario, password=clave
+        )
+
+    entorno = os.environ.copy()
+    entorno["DATABASE_URL"] = URL.create(
+        "postgresql+psycopg",
+        username=usuario,
+        password=clave,
+        host=host,
+        port=port,
+        database=db_tmp,
+    ).render_as_string(hide_password=False)
+
+    def alembic(*argumentos):
+        resultado = subprocess.run(
+            [str(BACKEND / "venv/bin/alembic"), *argumentos],
+            cwd=BACKEND,
+            env=entorno,
+            text=True,
+            capture_output=True,
+        )
+        if resultado.returncode:
+            raise RuntimeError(f"alembic {' '.join(argumentos)} falló:\n{resultado.stderr}")
+
+    with admin() as conn:
+        conn.execute(f'CREATE DATABASE "{db_tmp}"')
+    try:
+        alembic("upgrade", "003_simulation_jobs")
+        with temporal() as conn:
+            conn.execute("ALTER TABLE parametros DROP CONSTRAINT IF EXISTS chk_parametros_agua_inicial")
+            conn.execute(
+                "INSERT INTO simulaciones "
+                "(id, nombre, fuente_datos, escenario, dias, estado) "
+                "VALUES (%s, %s, 'regresion', 'historico', 30, %s)",
+                ("SIM-005-LEGACY", "Corrida 004 original", "completed"),
+            )
+            conn.execute(
+                "INSERT INTO parametros "
+                "(simulacion_id, agua_inicial, capacidad_suelo, umbral_hidrico, configuracion_json) "
+                "VALUES (%s, %s, 103.00, 51.50, %s)",
+                (
+                    "SIM-005-LEGACY",
+                    Decimal("18.50"),
+                    psycopg.types.json.Json(
+                        {"soilType": "franco_arenoso", "initialMoisturePercent": 18.5}
+                    ),
+                ),
+            )
+            conn.execute(
+                "INSERT INTO resultados "
+                "(simulacion_id, deficit_medio, deficit_maximo, agua_final_media, agua_minima, "
+                "escenarios_con_deficit) "
+                "VALUES (%s, 0.1234, 0.5678, 45.67, 12.34, 1)",
+                ("SIM-005-LEGACY",),
+            )
+            resultado_antes = conn.execute(
+                "SELECT deficit_medio, deficit_maximo, agua_final_media, agua_minima "
+                "FROM resultados WHERE simulacion_id = 'SIM-005-LEGACY'"
+            ).fetchone()
+
+        alembic("stamp", "004_humedad_inicial_pmp_cc")
+        alembic("upgrade", "head")
+
+        with temporal() as conn:
+            fila = conn.execute(
+                "SELECT p.configuracion_heredada, p.agua_inicial, p.configuracion_json, "
+                "h.revision, h.original_recuperable "
+                "FROM parametros p "
+                "JOIN parametros_historico h ON h.parametro_id = p.id "
+                "WHERE p.simulacion_id = %s",
+                ("SIM-005-LEGACY",),
+            ).fetchone()
+            resultado_despues = conn.execute(
+                "SELECT deficit_medio, deficit_maximo, agua_final_media, agua_minima "
+                "FROM resultados WHERE simulacion_id = 'SIM-005-LEGACY'"
+            ).fetchone()
+
+        bloqueado = False
+        try:
+            with temporal() as conn:
+                conn.execute(
+                    "INSERT INTO simulation_jobs (job_id, simulacion_id, estado) "
+                    "VALUES (gen_random_uuid(), %s, 'queued')",
+                    ("SIM-005-LEGACY",),
+                )
+        except psycopg.errors.CheckViolation:
+            bloqueado = True
+
+        assert fila[0] is True
+        assert fila[1] == Decimal("18.50")
+        assert Decimal(str(fila[2]["initialMoisturePercent"])) == Decimal("18.50")
+        assert fila[3] == "005_trazabilidad_historica"
+        assert fila[4] is False
+        assert resultado_despues == resultado_antes
+        assert bloqueado is True
+    finally:
+        with admin() as conn:
+            conn.execute(f'DROP DATABASE IF EXISTS "{db_tmp}" WITH (FORCE)')

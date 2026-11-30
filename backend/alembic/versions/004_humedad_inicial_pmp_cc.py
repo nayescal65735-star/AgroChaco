@@ -109,7 +109,26 @@ SET configuracion_json = jsonb_set(
 )
 WHERE ({OUT_OF_RANGE_SQL})
   AND NOT ({SOIL_CONDITION})
+  AND NOT EXISTS (
+      SELECT 1 FROM resultados r WHERE r.simulacion_id = p.simulacion_id
+  )
   AND p.configuracion_json ? 'initialMoisturePercent'
+"""
+
+RESTORE_CONFIG_SQL = f"""
+DO $$
+BEGIN
+    IF to_regclass('parametros_historico') IS NOT NULL THEN
+        UPDATE parametros p
+        SET configuracion_json = h.configuracion_json
+        FROM parametros_historico h
+        WHERE h.parametro_id = p.id
+          AND h.revision = '{REVISION}'
+          AND h.fuente = '004_pre_migracion'
+          AND h.motivo = 'configuracion_fuera_de_rango';
+    END IF;
+END
+$$;
 """
 
 MARK_SQL = f"""
@@ -124,6 +143,11 @@ def upgrade() -> None:
         "ALTER TABLE parametros ADD COLUMN IF NOT EXISTS configuracion_heredada "
         "BOOLEAN NOT NULL DEFAULT false"
     )
+    op.execute(
+        "UPDATE parametros SET configuracion_heredada = false "
+        "WHERE configuracion_heredada IS NULL"
+    )
+    op.execute("ALTER TABLE parametros ALTER COLUMN configuracion_heredada SET NOT NULL")
     op.execute(CREATE_SNAPSHOT_SQL)
     op.execute(SNAPSHOT_SQL)
     op.execute(SYNC_CONFIG_SQL)
@@ -137,10 +161,12 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
+    op.execute(RESTORE_CONFIG_SQL)
     op.execute("ALTER TABLE parametros DROP CONSTRAINT IF EXISTS chk_parametros_agua_inicial")
     op.execute(
         "ALTER TABLE parametros ADD CONSTRAINT chk_parametros_agua_inicial "
         "CHECK (agua_inicial >= 0) NOT VALID"
     )
+    op.execute("ALTER TABLE parametros VALIDATE CONSTRAINT chk_parametros_agua_inicial")
     op.execute("DROP TABLE IF EXISTS parametros_historico")
     op.execute("ALTER TABLE parametros DROP COLUMN IF EXISTS configuracion_heredada")

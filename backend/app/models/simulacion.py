@@ -90,6 +90,13 @@ class Simulacion(Base):
         cascade="all, delete-orphan",
         passive_deletes=True,
     )
+    resultado_detalle = relationship(
+        "ResultadoDetalle",
+        back_populates="simulacion",
+        uselist=False,
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+    )
     rendimientos = relationship(
         "Rendimiento",
         back_populates="simulacion",

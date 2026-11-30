@@ -5,7 +5,7 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 from sqlalchemy import pool
-from app.db.database import engine
+from app.db.database import engine, normalizar_database_url
 
 from alembic import context
 
@@ -32,7 +32,7 @@ if config.config_file_name is not None:
 target_metadata = Base.metadata
 
 # Sobrescribir URL de base de datos desde entorno si está disponible
-database_url = os.getenv("DATABASE_URL")
+database_url = normalizar_database_url(os.getenv("DATABASE_URL"))
 if database_url:
     config.set_main_option("sqlalchemy.url", database_url)
 

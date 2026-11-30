@@ -29,6 +29,7 @@ RUN apt-get update \
         libgomp1 \
         libopenmpi3 \
         openmpi-bin \
+        openssh-client \
         libstdc++6 \
     && rm -rf /var/lib/apt/lists/*
 

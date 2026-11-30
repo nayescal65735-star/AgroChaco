@@ -10,6 +10,7 @@ import type {
   SimulationLog,
   SimulationJob,
   ExecuteSimulationResponse,
+  ExecutionEnvironment,
 } from '../types';
 
 export const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8001';
@@ -41,6 +42,8 @@ export interface BackendSimulation {
   executionTimeSeconds?: number;
   speedup?: number | null;
   efficiency?: number | null;
+  executionEnvironment?: ExecutionEnvironment | null;
+  executionResources?: { processes: number; threads: number; nodes: number };
   averageCWSI?: number;
   soilMoistureFinalPercent?: number;
   yieldLossPercent?: number;

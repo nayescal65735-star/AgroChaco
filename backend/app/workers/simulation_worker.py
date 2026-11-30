@@ -22,6 +22,16 @@ from app.db.database import SessionLocal
 from app.db.repository import SimulationRepository
 from app.models import SimulationJob
 from app.models.parametro import sincronizar_humedad_json
+from app.services.hpc_service import (
+    HPCClusterLauncher,
+    HPCConfig,
+    HPCConfigurationError,
+    HPCPlan,
+    NOMBRE_BINARIO,
+    entorno_local,
+    parsear_placement,
+    placement_consistente,
+)
 from app.services.motor_service import (
     MotorExecutionError,
     MotorNotFoundError,
@@ -46,6 +56,8 @@ MENSAJE_SALIDA_INVALIDA = "El motor no produjo un resultado JSON válido y compl
 MENSAJE_PERSISTENCIA = "No se pudo persistir el resultado de la simulación."
 MENSAJE_INICIO = "No se pudo iniciar el motor de simulación."
 MENSAJE_CONFIGURACION = "No se pudo preparar la configuración de la simulación."
+MENSAJE_HPC = "No se pudo preparar la ejecución distribuida; no se intentó ejecución local."
+MENSAJE_PLACEMENT = "No se pudo verificar la ubicación MPI; no se intentó ejecución local."
 MENSAJE_INTERNO = "Se produjo un error interno durante la ejecución."
 
 ESTADO_SIMULACION_POR_TRABAJO = {
@@ -191,6 +203,8 @@ class SimulationWorker:
         command_builder: CommandBuilder | None = None,
         executable_resolver: ExecutableResolver | None = None,
         result_persister: ResultPersister | None = None,
+        hpc_config: HPCConfig | None = None,
+        cluster_launcher: HPCClusterLauncher | None = None,
     ) -> None:
         if heartbeat_interval <= 0 or poll_interval <= 0 or timeout_seconds <= 0:
             raise ValueError("Los intervalos y el timeout deben ser mayores que 0")
@@ -216,6 +230,8 @@ class SimulationWorker:
         self.command_builder = command_builder or MotorService.construir_comando_cli
         self.executable_resolver = executable_resolver or MotorService.resolver_ejecutable
         self.result_persister = result_persister or MotorService.persistir_resultados_en_db
+        self.hpc_config = hpc_config or HPCConfig.from_env()
+        self.cluster = cluster_launcher or HPCClusterLauncher(self.hpc_config)
 
     def run(self, job_id: str | UUID) -> SimulationJob | None:
         job_uuid = validar_job_id(job_id)
@@ -255,6 +271,9 @@ class SimulationWorker:
         simulacion_id = trabajo.simulacion_id
         temp_cfg_path: Path | None = None
         temp_out_path: Path | None = None
+        modo = "local"
+        plan: HPCPlan | None = None
+        nombre_motor = ""
         proc: subprocess.Popen | None = None
         pgid: int | None = None
         stdout: _BoundedOutput | None = None
@@ -276,6 +295,40 @@ class SimulationWorker:
                 days = int(config_data["simulationDays"])
                 rows = int(config_data["gridConfig"]["rows"])
                 cols = int(config_data["gridConfig"]["cols"])
+                modo = self._resolver_modo(engine)
+
+                if modo == "distributed":
+                    plan = self.hpc_config.validar(config_data)
+                    plan = self.hpc_config.preparar(str(job_uuid), plan, config_data)
+                    temp_cfg_path = plan.config_path
+                    temp_out_path = plan.output_path
+                    cmd = self.hpc_config.construir_comando_ssh(plan)
+                    nombre_motor = NOMBRE_BINARIO[plan.engine]
+                else:
+                    temp_cfg_path = self._crear_temporal(sim_id, "in")
+                    temp_out_path = self._crear_temporal(sim_id, "out")
+                    with open(temp_cfg_path, "w", encoding="utf-8") as handle:
+                        json.dump(config_data, handle, indent=2)
+                    cmd = self.command_builder(
+                        engine=engine,
+                        executable_path=executable_path,
+                        config_path=temp_cfg_path,
+                        output_path=temp_out_path,
+                        days=days,
+                        rows=rows,
+                        cols=cols,
+                        threads=config_data.get("openmpThreads"),
+                        processes=config_data.get("mpiProcesses"),
+                    )
+                    nombre_motor = executable_path.name
+            except HPCConfigurationError as error:
+                logger.exception("Configuración HPC inválida para el trabajo %s", job_uuid)
+                return self._finalizar(
+                    db,
+                    job_uuid,
+                    "failed",
+                    error_message=MENSAJE_HPC,
+                )
             except (MotorServiceError, ValueError, KeyError, TypeError, OSError) as error:
                 logger.exception("No se pudo preparar el trabajo %s", job_uuid)
                 return self._finalizar(
@@ -285,23 +338,57 @@ class SimulationWorker:
                     error_message=self._mensaje_publico(error, MENSAJE_CONFIGURACION),
                 )
 
-            temp_cfg_path = self._crear_temporal(sim_id, "in")
-            temp_out_path = self._crear_temporal(sim_id, "out")
-            with open(temp_cfg_path, "w", encoding="utf-8") as handle:
-                json.dump(config_data, handle, indent=2)
+            placement: list[dict[str, Any]] = []
+            if modo == "distributed" and plan is not None:
+                try:
+                    sonda = subprocess.run(
+                        self.hpc_config.construir_comando_placement(plan),
+                        capture_output=True,
+                        text=True,
+                        timeout=self.timeout_seconds,
+                        check=False,
+                    )
+                except (OSError, subprocess.SubprocessError):
+                    logger.exception("No se pudo ejecutar la sonda MPI del trabajo %s", job_uuid)
+                    return self._finalizar(
+                        db,
+                        job_uuid,
+                        "failed",
+                        error_message=MENSAJE_PLACEMENT,
+                    )
+                if sonda.returncode != 0:
+                    logger.error(
+                        "Sonda MPI falló en trabajo %s. stdout=%s stderr=%s",
+                        job_uuid,
+                        sonda.stdout[-4000:],
+                        sonda.stderr[-4000:],
+                    )
+                    return self._finalizar(
+                        db,
+                        job_uuid,
+                        "failed",
+                        error_message=MENSAJE_PLACEMENT,
+                    )
+                placement = parsear_placement(f"{sonda.stdout}\n{sonda.stderr}")
+                if not placement_consistente(placement, plan.planned_processes):
+                    logger.error(
+                        "Placement MPI inconsistente en trabajo %s: %s",
+                        job_uuid,
+                        placement,
+                    )
+                    return self._finalizar(
+                        db,
+                        job_uuid,
+                        "failed",
+                        error_message=MENSAJE_PLACEMENT,
+                    )
 
-            cmd = self.command_builder(
-                engine=engine,
-                executable_path=executable_path,
-                config_path=temp_cfg_path,
-                output_path=temp_out_path,
-                days=days,
-                rows=rows,
-                cols=cols,
-                threads=config_data.get("openmpThreads"),
-                processes=config_data.get("mpiProcesses"),
+            logger.info(
+                "Worker %s ejecutando trabajo %s en modo %s",
+                self.worker_id,
+                job_uuid,
+                modo,
             )
-            logger.info("Worker %s ejecutando trabajo %s", self.worker_id, job_uuid)
 
             try:
                 proc = subprocess.Popen(
@@ -337,7 +424,7 @@ class SimulationWorker:
             )
             if registrado is None:
                 logger.warning("Se perdió la propiedad del trabajo %s al registrar el proceso", job_uuid)
-                self._terminar_grupo(proc, pgid)
+                self._terminar_grupo(proc, pgid, job_uuid, modo == "distributed")
                 return None
 
             stdout = _BoundedOutput(
@@ -359,6 +446,7 @@ class SimulationWorker:
                 db,
                 job_uuid,
                 temp_out_path,
+                distribuida=modo == "distributed",
             )
             stdout.join()
             stderr.join()
@@ -396,7 +484,7 @@ class SimulationWorker:
                 )
 
             try:
-                output_data = self._validar_salida(temp_out_path, executable_path.name)
+                output_data = self._validar_salida(temp_out_path, nombre_motor)
             except (MotorServiceError, ValueError, OSError) as error:
                 logger.exception("Salida inválida en trabajo %s", job_uuid)
                 return self._finalizar(
@@ -405,6 +493,10 @@ class SimulationWorker:
                     "failed",
                     error_message=self._mensaje_publico(error, MENSAJE_SALIDA_INVALIDA),
                 )
+
+            entorno = plan.entorno(placement) if plan is not None else entorno_local(config_data)
+            output_data = dict(output_data)
+            output_data["executionEnvironment"] = entorno
 
             def sigue_siendo_propietario() -> bool:
                 actual = SimulationRepository.obtener_trabajo(db, job_uuid)
@@ -494,19 +586,23 @@ class SimulationWorker:
         finally:
             if proc is not None and pgid is not None:
                 try:
-                    self._asegurar_terminacion(proc, pgid)
+                    self._asegurar_terminacion(
+                        proc, pgid, job_uuid, modo == "distributed"
+                    )
                 except Exception:
                     logger.exception("No se pudo garantizar la terminación del grupo %s", pgid)
             if stdout is not None:
                 stdout.join()
             if stderr is not None:
                 stderr.join()
-            for ruta in (temp_cfg_path, temp_out_path):
-                if ruta is not None:
-                    try:
-                        ruta.unlink(missing_ok=True)
-                    except OSError:
-                        logger.debug("No se pudo eliminar el temporal %s", ruta, exc_info=True)
+            rutas = [temp_cfg_path, temp_out_path]
+            if plan is not None:
+                rutas.extend((plan.config_path, plan.output_path, plan.hostfile_path))
+            for ruta in dict.fromkeys(ruta for ruta in rutas if ruta is not None):
+                try:
+                    ruta.unlink(missing_ok=True)
+                except OSError:
+                    logger.debug("No se pudo eliminar el temporal %s", ruta, exc_info=True)
 
     def _obtener_configuracion(self, db: Session, simulacion_id: str) -> dict[str, Any]:
         simulacion = SimulationRepository.obtener_por_id(db, simulacion_id, cargar_relaciones=True)
@@ -597,11 +693,33 @@ class SimulationWorker:
             return False
         return isinstance(datos, dict) and datos.get("status") == "completed"
 
-    def _asegurar_terminacion(self, proc: subprocess.Popen, pgid: int) -> None:
+    def _resolver_modo(self, engine: str) -> str:
+        if engine not in ("mpi", "hibrido") or self.hpc_config.mode != "cluster":
+            return "local"
+        return "distributed"
+
+    def _cancelar_remoto(self, job_uuid: UUID) -> None:
+        fallos = self.cluster.cancelar(str(job_uuid))
+        if fallos:
+            logger.error(
+                "No se pudo confirmar la cancelación remota del trabajo %s en: %s",
+                job_uuid,
+                ", ".join(fallos),
+            )
+
+    def _asegurar_terminacion(
+        self,
+        proc: subprocess.Popen,
+        pgid: int,
+        job_uuid: UUID | None = None,
+        distribuida: bool = False,
+    ) -> None:
+        if distribuida and job_uuid is not None:
+            self._cancelar_remoto(job_uuid)
         if proc.poll() is not None and not self._grupo_activo(pgid):
             return
         logger.warning("Terminando el grupo %s desde la limpieza final", pgid)
-        self._terminar_grupo(proc, pgid)
+        self._terminar_grupo(proc, pgid, job_uuid, distribuida)
 
     def _finalizar_cancelada(self, db: Session, job_uuid: UUID) -> SimulationJob | None:
         return self._finalizar(
@@ -618,6 +736,8 @@ class SimulationWorker:
         db: Session,
         job_uuid: UUID,
         output_path: Path,
+        *,
+        distribuida: bool = False,
     ) -> tuple[str, str | None]:
         deadline = time.monotonic() + self.timeout_seconds
         ultimo_heartbeat = 0.0
@@ -627,7 +747,7 @@ class SimulationWorker:
             ahora = time.monotonic()
             if ahora >= deadline:
                 logger.warning("Timeout del proceso del trabajo %s", job_uuid)
-                self._terminar_grupo(proc, pgid)
+                self._terminar_grupo(proc, pgid, job_uuid, distribuida)
                 return "timeout", None
 
             codigo = proc.poll()
@@ -647,11 +767,11 @@ class SimulationWorker:
                     or trabajo.worker_id != self.worker_id
                 ):
                     logger.warning("El trabajo %s cambió de propietario o de estado", job_uuid)
-                    self._terminar_grupo(proc, pgid)
+                    self._terminar_grupo(proc, pgid, job_uuid, distribuida)
                     return "sin_propietario", None
                 if trabajo.cancel_requested:
                     logger.info("Cancelación solicitada para el trabajo %s", job_uuid)
-                    self._terminar_grupo(proc, pgid)
+                    self._terminar_grupo(proc, pgid, job_uuid, distribuida)
                     return "cancelado", None
 
             if ahora - ultimo_heartbeat >= self.heartbeat_interval:
@@ -667,7 +787,7 @@ class SimulationWorker:
                 )
                 if latido is None:
                     logger.warning("No se pudo renovar el lease del trabajo %s", job_uuid)
-                    self._terminar_grupo(proc, pgid)
+                    self._terminar_grupo(proc, pgid, job_uuid, distribuida)
                     return "sin_propietario", None
                 if progreso is not None:
                     logger.debug("Progreso del trabajo %s: %s%%", job_uuid, progreso)
@@ -720,7 +840,15 @@ class SimulationWorker:
             logger.warning("Se detectaron procesos huérfanos en el grupo %s", pgid)
             self._senal_grupo(pgid, signal.SIGKILL)
 
-    def _terminar_grupo(self, proc: subprocess.Popen, pgid: int) -> None:
+    def _terminar_grupo(
+        self,
+        proc: subprocess.Popen,
+        pgid: int,
+        job_uuid: UUID | None = None,
+        distribuida: bool = False,
+    ) -> None:
+        if distribuida and job_uuid is not None:
+            self._cancelar_remoto(job_uuid)
         self._senal_grupo(pgid, signal.SIGTERM)
         try:
             proc.wait(timeout=self.termination_grace_seconds)

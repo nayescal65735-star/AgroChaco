@@ -84,7 +84,17 @@ export function Results() {
     );
   }
 
-  const performanceSubtext =
+  const entorno = currentSim.executionEnvironment;
+  const modoTexto = entorno
+    ? entorno.mode === 'distributed'
+      ? (() => {
+          const planificados = entorno.planned ?? entorno.effective;
+          const observados = entorno.observed?.hosts ?? entorno.observedHosts ?? [];
+          return `Clúster: ${planificados.nodeCount} nodos planificados, ${planificados.processes}P×${planificados.threads}T · observados: ${observados.length}${observados.length ? ` (${observados.join(', ')})` : ' (sin evidencia MPI)'}`;
+        })()
+      : 'Ejecución local'
+    : undefined;
+  const rendimientoTexto =
     currentSim.speedup === undefined
       ? 'Pendiente de ejecución'
       : currentSim.efficiency === undefined
@@ -93,6 +103,7 @@ export function Results() {
             currentSim.efficiency,
             currentSim.speedup
           )}`;
+  const performanceSubtext = modoTexto ? `${rendimientoTexto} · ${modoTexto}` : rendimientoTexto;
 
   const handleExport = async (formato: 'json' | 'csv') => {
     if (exportandoRef.current || !currentSim) return;

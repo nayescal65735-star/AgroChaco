@@ -17,7 +17,11 @@ RUN npm run build
 
 FROM nginx:alpine AS runtime
 
+ENV PORT=80
+ENV NGINX_ENVSUBST_FILTER=PORT
+
 COPY frontend/nginx.conf /etc/nginx/conf.d/default.conf
+COPY frontend/nginx.conf.template /etc/nginx/templates/default.conf.template
 COPY --from=build /app/frontend/dist/ /usr/share/nginx/html/
 
 EXPOSE 80

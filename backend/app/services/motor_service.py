@@ -413,8 +413,10 @@ class MotorService:
            de columna de agua (mm). Magnitud física dimensional (20 a 400+ mm).
            -> NOTA CRÍTICA DE INTEGRIDAD: NO se guarda en deficit_medio ni deficit_maximo
               porque violaría la restricción CHECK de PostgreSQL (valores > 1.0).
-              Se preserva íntegramente en el archivo JSON detallado (archivo_detalle)
-              y se expone directamente en la respuesta del backend bajo 'waterDeficitMm'.
+            Se preserva íntegramente en el archivo JSON detallado (archivo_detalle)
+            y en la tabla resultados_detalle, y se expone directamente en la respuesta
+            del backend bajo 'waterDeficitMm'.
+
 
         4. soilMoistureFinalPercent: Porcentaje de humedad volumétrica del suelo (%)
            en el último día del ciclo.
@@ -489,11 +491,25 @@ class MotorService:
 
         hilos = 1
         procesos = 1
+        nodos = 1
         if engine in ("openmp", "hibrido"):
             hilos = int(valor_efectivo("openmpThreads") or 1)
         if engine in ("mpi", "hibrido"):
             procesos = int(valor_efectivo("mpiProcesses") or 1)
-        nodos = int(valor_efectivo("nodesCount") or 1)
+            nodos = int(valor_efectivo("nodesCount") or 1)
+
+        entorno = output_data.get("executionEnvironment") or {}
+        if isinstance(entorno, dict):
+            planificado = entorno.get("planned") or entorno.get("effective") or {}
+            if isinstance(planificado, dict):
+                procesos = int(planificado.get("processes") or procesos)
+                hilos = int(planificado.get("threads") or hilos)
+            observado = entorno.get("observed") or {}
+            if isinstance(observado, dict) and observado.get("placementObserved"):
+                hosts = observado.get("hosts") or []
+                nodos = max(1, len(hosts))
+            else:
+                nodos = 1
 
         datos_rendimiento = {
             "modalidad": engine,
@@ -508,9 +524,11 @@ class MotorService:
 
         # --- C. PERSISTENCIA ATÓMICA EN UNA SOLA TRANSACCIÓN ---
         tiempo_str = str(tiempo_segundos)
+        modo = str(entorno.get("mode", "local")) if isinstance(entorno, dict) else "local"
         mensaje_evento = (
             f"Simulación '{sim_id_seguro}' completada exitosamente "
-            f"por motor '{engine}' en {tiempo_str}s."
+            f"por motor '{engine}' en {tiempo_str}s "
+            f"({modo}: {procesos}P/{hilos}T/{nodos}N)."
         )
 
         SimulationRepository.guardar_ejecucion_completa(
@@ -520,5 +538,6 @@ class MotorService:
             datos_rendimiento=datos_rendimiento,
             nuevo_estado="completed",
             mensaje_evento=mensaje_evento,
+            detalle_json=output_data,
             commit=commit,
         )

@@ -10,12 +10,15 @@ huérfanos y distingue explícitamente los registros DEMO.
 """
 from typing import Sequence, Union
 
-from alembic import op
+from alembic import context, op
+import sqlalchemy as sa
 
 revision: str = "005_trazabilidad_historica"
 down_revision: Union[str, None] = "004_humedad_inicial_pmp_cc"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
+
+REVISION = revision
 
 CHECK_SQL = (
     "configuracion_heredada OR ("
@@ -101,9 +104,40 @@ WHERE (
     EXISTS (SELECT 1 FROM resultados r WHERE r.simulacion_id = p.simulacion_id)
     OR ({OUT_OF_RANGE_SQL})
 )
-AND NOT EXISTS (
+AND EXISTS (
     SELECT 1 FROM parametros_historico h
-    WHERE h.parametro_id = p.id AND h.revision = '005_trazabilidad_historica'
+    WHERE h.parametro_id = p.id AND h.simulacion_id = p.simulacion_id
+)
+"""
+
+SNAPSHOT_LEGACY_004_SQL = f"""
+INSERT INTO parametros_historico (
+    parametro_id, simulacion_id, agua_inicial, configuracion_json,
+    tiene_resultado, motivo, fuente, original_recuperable, revision
+)
+SELECT
+    p.id, p.simulacion_id, p.agua_inicial, p.configuracion_json,
+    EXISTS (SELECT 1 FROM resultados r WHERE r.simulacion_id = p.simulacion_id),
+    CASE
+        WHEN EXISTS (SELECT 1 FROM resultados r WHERE r.simulacion_id = p.simulacion_id)
+            THEN 'resultado_bajo_modelo_anterior'
+        ELSE 'configuracion_bajo_modelo_anterior'
+    END,
+    '005_post_004_irrecuperable',
+    false,
+    '{REVISION}'
+FROM parametros p
+WHERE NOT EXISTS (
+    SELECT 1 FROM parametros_historico h WHERE h.parametro_id = p.id
+)
+"""
+
+MARK_LEGACY_004_SQL = """
+UPDATE parametros p
+SET configuracion_heredada = true
+WHERE EXISTS (
+    SELECT 1 FROM parametros_historico h
+    WHERE h.parametro_id = p.id AND h.simulacion_id = p.simulacion_id
 )
 """
 
@@ -127,7 +161,7 @@ CREATE TABLE IF NOT EXISTS simulaciones_recalibraciones (
 VALIDAR_HEREDADO_FN = """
 CREATE OR REPLACE FUNCTION validar_parametro_heredado() RETURNS trigger AS $$
 BEGIN
-    IF NEW.configuracion_heredada AND NOT EXISTS (
+    IF NEW.configuracion_heredada IS TRUE AND NOT EXISTS (
         SELECT 1 FROM parametros_historico h
         WHERE h.parametro_id = NEW.id AND h.simulacion_id = NEW.simulacion_id
     ) THEN
@@ -205,16 +239,33 @@ WHERE nombre LIKE '[DEMO]%'
 """
 
 
+def _configuracion_heredada_existe() -> bool:
+    if context.is_offline_mode():
+        return True
+    columnas = sa.inspect(op.get_bind()).get_columns("parametros")
+    return any(columna["name"] == "configuracion_heredada" for columna in columnas)
+
+
 def upgrade() -> None:
+    legado_004 = not _configuracion_heredada_existe()
     op.execute(
         "ALTER TABLE parametros ADD COLUMN IF NOT EXISTS configuracion_heredada "
         "BOOLEAN NOT NULL DEFAULT false"
     )
+    op.execute(
+        "UPDATE parametros SET configuracion_heredada = false "
+        "WHERE configuracion_heredada IS NULL"
+    )
+    op.execute("ALTER TABLE parametros ALTER COLUMN configuracion_heredada SET NOT NULL")
     op.execute("ALTER TABLE simulaciones ADD COLUMN IF NOT EXISTS es_demo BOOLEAN NOT NULL DEFAULT false")
     op.execute(CREATE_SNAPSHOT_SQL)
     op.execute(CREATE_RECALIBRACIONES_SQL)
-    op.execute(SNAPSHOT_POST_004_SQL)
-    op.execute(MARK_POST_004_SQL)
+    if legado_004:
+        op.execute(SNAPSHOT_LEGACY_004_SQL)
+        op.execute(MARK_LEGACY_004_SQL)
+    else:
+        op.execute(SNAPSHOT_POST_004_SQL)
+        op.execute(MARK_POST_004_SQL)
     op.execute(Marcar_DEMO_SQL)
 
     op.execute("ALTER TABLE parametros DROP CONSTRAINT IF EXISTS chk_parametros_agua_inicial")
@@ -228,7 +279,7 @@ def upgrade() -> None:
     op.execute("DROP TRIGGER IF EXISTS trg_validar_parametro_heredado ON parametros")
     op.execute(
         "CREATE TRIGGER trg_validar_parametro_heredado "
-        "BEFORE INSERT OR UPDATE OF configuracion_heredada ON parametros "
+        "BEFORE INSERT OR UPDATE ON parametros "
         "FOR EACH ROW EXECUTE FUNCTION validar_parametro_heredado()"
     )
 
@@ -246,6 +297,7 @@ def upgrade() -> None:
         "FOR EACH ROW EXECUTE FUNCTION bloquear_ejecucion_historica()"
     )
 
+    op.execute("DROP TABLE IF EXISTS running_huerfanos_005")
     op.execute(SELECCIONAR_RUNNING_HUERFANOS_SQL)
     op.execute(RECONCILIAR_RUNNING_SQL)
     op.execute(REGISTRAR_RUNNING_SQL)
@@ -265,3 +317,4 @@ def downgrade() -> None:
         "ALTER TABLE parametros ADD CONSTRAINT chk_parametros_agua_inicial "
         "CHECK (agua_inicial >= (0)::numeric) NOT VALID"
     )
+    op.execute("ALTER TABLE parametros VALIDATE CONSTRAINT chk_parametros_agua_inicial")

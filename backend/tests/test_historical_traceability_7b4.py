@@ -169,6 +169,25 @@ def test_recalibracion_crea_derivacion_y_no_modifica_original(contexto):
     assert client.post(f"/api/simulations/{nuevo_id}/execute").status_code == 202
 
 
+def test_nueva_simulacion_valida_puede_ejecutarse(contexto):
+    client, fabrica = contexto
+    respuesta = client.post(
+        "/api/simulations",
+        json=_payload("franco_arenoso", 12.0, "Corrida válida nueva"),
+    )
+    assert respuesta.status_code == 201
+    nuevo_id = respuesta.json()["id"]
+
+    with fabrica() as db:
+        parametro = db.query(Parametro).filter_by(simulacion_id=nuevo_id).one()
+        assert parametro.configuracion_heredada is False
+        assert parametro.agua_inicial == Decimal("12.00")
+
+    assert client.post(f"/api/simulations/{nuevo_id}/execute").status_code == 202
+    with fabrica() as db:
+        assert db.query(SimulationJob).filter_by(simulacion_id=nuevo_id).count() == 1
+
+
 def test_respuesta_marca_demo_y_configuracion_historica(contexto):
     client, fabrica = contexto
     sim_id = "SIM-HIST-DEMO"

@@ -1,0 +1,3 @@
+agrochaco-master slots=1
+agrochaco-worker1 slots=1
+agrochaco-worker2 slots=1

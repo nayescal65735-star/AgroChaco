@@ -1,0 +1,41 @@
+services:
+  worker:
+    networks:
+      - default
+      - hpc_net
+    environment:
+      AGROCHACO_MPI_EXECUTION: ${AGROCHACO_MPI_EXECUTION:-cluster}
+      AGROCHACO_HPC_MASTER: ${AGROCHACO_HPC_MASTER:-agrochaco-master}
+      AGROCHACO_HPC_NODES: ${AGROCHACO_HPC_NODES:-agrochaco-master,agrochaco-worker1,agrochaco-worker2}
+      AGROCHACO_HPC_HOSTFILE_LOCAL: ${AGROCHACO_HPC_HOSTFILE_LOCAL:-/opt/agrochaco/hpc/hostfile}
+      AGROCHACO_HPC_RESULTS_DIR: ${AGROCHACO_HPC_RESULTS_DIR:-/opt/agrochaco/results}
+      AGROCHACO_HPC_PRIVATE_KEY: ${AGROCHACO_HPC_PRIVATE_KEY:-/opt/hpc/private/id_ed25519}
+      AGROCHACO_HPC_KNOWN_HOSTS: ${AGROCHACO_HPC_KNOWN_HOSTS:-/opt/hpc/public/known_hosts}
+      AGROCHACO_HPC_CPU_UNITS_PER_NODE: ${AGROCHACO_HPC_CPU_UNITS_PER_NODE:-2}
+      AGROCHACO_HPC_MAX_PROCESSES: ${AGROCHACO_HPC_MAX_PROCESSES:-3}
+      AGROCHACO_HPC_MAX_THREADS: ${AGROCHACO_HPC_MAX_THREADS:-2}
+    volumes:
+      - results_data:/app/results/simulations
+      - agrochaco_hpc_results_data:/opt/agrochaco/results
+      - agrochaco_hpc_private_keys:/opt/hpc/private:ro
+      - agrochaco_hpc_public_keys:/opt/hpc/public:ro
+      - ./hpc/config/hostfile:/opt/agrochaco/hpc/hostfile:ro
+    stop_grace_period: 20s
+
+networks:
+  default:
+  hpc_net:
+    name: agrochaco_hpc_net
+    external: true
+
+volumes:
+  results_data:
+  agrochaco_hpc_results_data:
+    name: agrochaco_hpc_results_data
+    external: true
+  agrochaco_hpc_private_keys:
+    name: agrochaco_hpc_private_keys
+    external: true
+  agrochaco_hpc_public_keys:
+    name: agrochaco_hpc_public_keys
+    external: true

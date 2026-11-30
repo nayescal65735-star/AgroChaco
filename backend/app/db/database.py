@@ -9,8 +9,17 @@ from sqlalchemy.orm import declarative_base, sessionmaker
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
 load_dotenv(PROJECT_ROOT / ".env")
 
-# Permitir una URL completa o construirla con variables individuales.
-DATABASE_URL = os.getenv("DATABASE_URL")
+def normalizar_database_url(valor: str | None) -> str | None:
+    if not valor:
+        return valor
+    if valor.startswith("postgres://"):
+        return "postgresql+psycopg://" + valor[len("postgres://") :]
+    if valor.startswith("postgresql://"):
+        return "postgresql+psycopg://" + valor[len("postgresql://") :]
+    return valor
+
+
+DATABASE_URL = normalizar_database_url(os.getenv("DATABASE_URL"))
 
 if DATABASE_URL:
     engine = create_engine(DATABASE_URL, pool_pre_ping=True)

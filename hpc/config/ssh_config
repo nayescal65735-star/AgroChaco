@@ -1,0 +1,10 @@
+Host agrochaco-master agrochaco-worker1 agrochaco-worker2
+    User hpcuser
+    IdentityFile /home/hpcuser/.ssh/id_ed25519
+    IdentitiesOnly yes
+    BatchMode yes
+    ConnectTimeout 5
+    StrictHostKeyChecking yes
+    UserKnownHostsFile ~/.ssh/known_hosts
+    GlobalKnownHostsFile /dev/null
+    LogLevel ERROR

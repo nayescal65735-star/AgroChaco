@@ -12,6 +12,9 @@ from decimal import Decimal
 from pathlib import Path
 from typing import Any, Generator
 
+from sqlalchemy.orm import object_session
+
+from app.db.repository import SimulationRepository
 from app.models import (
     EventoEjecucion,
     FuenteDatos,
@@ -38,6 +41,14 @@ class ExportService:
 
     @staticmethod
     def _leer_detalle_balance(simulacion: Simulacion) -> dict[str, Any] | None:
+        db = object_session(simulacion)
+        if db is not None:
+            detalle_bd = SimulationRepository.obtener_detalle_resultado(
+                db, simulacion.id
+            )
+            if detalle_bd is not None:
+                return detalle_bd
+
         resultado = simulacion.resultado
         if not resultado or not resultado.archivo_detalle:
             return None

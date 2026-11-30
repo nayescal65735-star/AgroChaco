@@ -19,6 +19,7 @@ from app.models import (
     Parametro,
     Rendimiento,
     Resultado,
+    ResultadoDetalle,
     Simulacion,
     SimulationJob,
     ParametroHistorico,
@@ -325,6 +326,57 @@ class SimulationRepository:
             ) from error
 
     @staticmethod
+    def guardar_detalle_resultado(
+        db: Session,
+        simulacion_id: str,
+        detalle_json: dict[str, Any],
+        commit: bool = True,
+    ) -> ResultadoDetalle:
+        try:
+            detalle_existente = db.execute(
+                select(ResultadoDetalle).where(
+                    ResultadoDetalle.simulacion_id == simulacion_id
+                )
+            ).scalar_one_or_none()
+
+            if detalle_existente:
+                detalle_existente.detalle_json = detalle_json
+                detalle = detalle_existente
+            else:
+                detalle = ResultadoDetalle(
+                    simulacion_id=simulacion_id,
+                    detalle_json=detalle_json,
+                )
+                db.add(detalle)
+
+            if commit:
+                db.commit()
+                db.refresh(detalle)
+            else:
+                db.flush()
+            return detalle
+        except Exception as error:
+            if commit:
+                db.rollback()
+            raise RuntimeError(
+                f"Error al guardar el detalle de resultados para {simulacion_id}: {error}"
+            ) from error
+
+    @staticmethod
+    def obtener_detalle_resultado(
+        db: Session,
+        simulacion_id: str,
+    ) -> dict[str, Any] | None:
+        detalle = db.execute(
+            select(ResultadoDetalle).where(
+                ResultadoDetalle.simulacion_id == simulacion_id
+            )
+        ).scalar_one_or_none()
+        if detalle is None or not isinstance(detalle.detalle_json, dict):
+            return None
+        return detalle.detalle_json
+
+    @staticmethod
     def guardar_rendimiento(
         db: Session,
         simulacion_id: str,
@@ -356,6 +408,7 @@ class SimulationRepository:
         datos_rendimiento: dict[str, Any],
         nuevo_estado: str = "completed",
         mensaje_evento: str | None = None,
+        detalle_json: dict[str, Any] | None = None,
         commit: bool = True,
     ) -> None:
         """Persiste resultados biofísicos, métricas HPC, estado y evento en una única transacción atómica."""
@@ -363,6 +416,10 @@ class SimulationRepository:
             SimulationRepository.guardar_resultados(
                 db, simulacion_id, datos_resultados, commit=False
             )
+            if detalle_json is not None:
+                SimulationRepository.guardar_detalle_resultado(
+                    db, simulacion_id, detalle_json, commit=False
+                )
             SimulationRepository.guardar_rendimiento(
                 db, simulacion_id, datos_rendimiento, commit=False
             )

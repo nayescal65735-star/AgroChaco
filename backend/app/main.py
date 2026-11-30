@@ -1,10 +1,17 @@
+import logging
 import os
 
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+from sqlalchemy import text
+from sqlalchemy.orm import Session
 
 from app.api.database import router as database_router
 from app.api.simulations import jobs_router, router as simulations_router
+from app.db.database import get_db
+
+logger = logging.getLogger("agrochaco.api")
 
 app = FastAPI(
     title="AgroChaco API",
@@ -33,6 +40,16 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+
+@app.exception_handler(Exception)
+async def error_no_controlado(request: Request, exc: Exception) -> JSONResponse:
+    logger.exception("Error no controlado en %s", request.url.path, exc_info=exc)
+    return JSONResponse(
+        status_code=500,
+        content={"detail": "Error interno del servidor."},
+    )
+
+
 @app.get("/")
 def inicio():
     return {
@@ -42,10 +59,21 @@ def inicio():
     }
 
 @app.get("/api/health")
-def health():
+def health(response: Response, db: Session = Depends(get_db)):
+    try:
+        db.execute(text("SELECT 1")).scalar_one()
+    except Exception:
+        logger.exception("La verificación de salud de PostgreSQL falló")
+        response.status_code = 503
+        return {
+            "estado": "degradado",
+            "servicio": "AgroChaco API",
+            "database": "unavailable",
+        }
     return {
         "estado": "activo",
         "servicio": "AgroChaco API",
+        "database": "ok",
     }
 
 app.include_router(database_router)

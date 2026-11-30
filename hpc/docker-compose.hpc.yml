@@ -1,0 +1,94 @@
+name: agrochaco-hpc
+
+x-node-common: &node-common
+  build:
+    context: ..
+    dockerfile: hpc/Dockerfile
+    args:
+      BUILD_PARALLEL: ${HPC_BUILD_PARALLEL:-2}
+  image: agrochaco-hpc:local
+  restart: "no"
+  init: true
+  stop_grace_period: 10s
+  networks:
+    - hpc_net
+  cpus: ${HPC_CPUS:-2.0}
+  mem_limit: ${HPC_MEM_LIMIT:-1g}
+  mem_reservation: ${HPC_MEM_RESERVATION:-512m}
+  pids_limit: ${HPC_PIDS_LIMIT:-256}
+  shm_size: "128mb"
+  healthcheck:
+    test: ["CMD-SHELL", "pgrep -x sshd >/dev/null"]
+    interval: 5s
+    timeout: 3s
+    retries: 12
+    start_period: 10s
+
+services:
+  agrochaco-master:
+    <<: *node-common
+    container_name: agrochaco-master
+    hostname: agrochaco-master
+    environment:
+      HPC_ROLE: master
+      HPC_NP: ${HPC_NP:-3}
+      HPC_THREADS: ${HPC_THREADS:-2}
+      HPC_CPUS_PER_NODE: ${HPC_CPUS_PER_NODE:-2}
+      HPC_CONFIG: ${HPC_CONFIG:-/opt/agrochaco/motor/config/simulacion_yacuiba.json}
+    volumes:
+      - ./config/hostfile:/opt/agrochaco/config/hostfile:ro
+      - hpc_host_keys:/opt/hpc/hostkeys
+      - hpc_private_keys:/opt/hpc/private
+      - hpc_public_keys:/opt/hpc/public
+      - hpc_results_data:/opt/agrochaco/results
+
+  agrochaco-worker1:
+    <<: *node-common
+    container_name: agrochaco-worker1
+    hostname: agrochaco-worker1
+    depends_on:
+      - agrochaco-master
+    environment:
+      HPC_ROLE: worker
+      HPC_NP: ${HPC_NP:-3}
+      HPC_THREADS: ${HPC_THREADS:-2}
+      HPC_CPUS_PER_NODE: ${HPC_CPUS_PER_NODE:-2}
+      HPC_CONFIG: ${HPC_CONFIG:-/opt/agrochaco/motor/config/simulacion_yacuiba.json}
+    volumes:
+      - ./config/hostfile:/opt/agrochaco/config/hostfile:ro
+      - hpc_host_keys:/opt/hpc/hostkeys
+      - hpc_public_keys:/opt/hpc/public:ro
+      - hpc_results_data:/opt/agrochaco/results
+
+  agrochaco-worker2:
+    <<: *node-common
+    container_name: agrochaco-worker2
+    hostname: agrochaco-worker2
+    depends_on:
+      - agrochaco-master
+    environment:
+      HPC_ROLE: worker
+      HPC_NP: ${HPC_NP:-3}
+      HPC_THREADS: ${HPC_THREADS:-2}
+      HPC_CPUS_PER_NODE: ${HPC_CPUS_PER_NODE:-2}
+      HPC_CONFIG: ${HPC_CONFIG:-/opt/agrochaco/motor/config/simulacion_yacuiba.json}
+    volumes:
+      - ./config/hostfile:/opt/agrochaco/config/hostfile:ro
+      - hpc_host_keys:/opt/hpc/hostkeys
+      - hpc_public_keys:/opt/hpc/public:ro
+      - hpc_results_data:/opt/agrochaco/results
+
+networks:
+  hpc_net:
+    name: agrochaco_hpc_net
+    driver: bridge
+
+volumes:
+  hpc_private_keys:
+    name: agrochaco_hpc_private_keys
+  hpc_public_keys:
+    name: agrochaco_hpc_public_keys
+  hpc_host_keys:
+    name: agrochaco_hpc_host_keys
+  hpc_results_data:
+    name: agrochaco_hpc_results_data
