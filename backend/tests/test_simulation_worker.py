@@ -774,3 +774,126 @@ def test_perdida_propiedad_antes_de_publicar_evita_escribir_resultado(
     assert not ruta_resultado(tmp_path, simulacion.id).exists()
     assert temporales_restantes(tmp_path) == []
     assert temporales_publicacion_restantes(tmp_path) == []
+
+
+@pytest.mark.parametrize("fallos", [[], ["agrochaco-worker2"]])
+def test_confirmacion_cancelacion_remota(entorno, tmp_path, monkeypatch, fallos):
+    _, fabrica, _ = entorno
+    script = crear_motor_falso(tmp_path)
+    worker = crear_worker(fabrica, tmp_path, script)
+
+    from uuid import uuid4
+
+    monkeypatch.setattr(
+        worker.cluster,
+        "cancelar",
+        lambda job_id: fallos,
+    )
+
+    assert worker._cancelar_remoto(uuid4()) is (not fallos)
+
+
+def test_cancelacion_no_confirmada_registra_failed(entorno, tmp_path):
+    sesion, fabrica, _ = entorno
+    script = crear_motor_falso(tmp_path)
+    simulacion, trabajo = crear_trabajo(
+        sesion, "SIM-CANCEL-NO-CONFIRMADA"
+    )
+    worker = crear_worker(fabrica, tmp_path, script)
+
+    job_id = trabajo.job_id
+
+    assert SimulationRepository.reclamar_trabajo(
+        sesion, job_id, worker.worker_id
+    ) is not None
+
+    assert SimulationRepository.solicitar_cancelacion(
+        sesion, job_id
+    ) is not None
+
+    resultado = worker._finalizar(
+        sesion,
+        job_id,
+        "failed",
+        error_message=modulo_worker.MENSAJE_CANCELACION_NO_CONFIRMADA,
+        cancelacion_no_confirmada=True,
+    )
+
+    assert resultado is not None
+
+    sesion.expire_all()
+    final = SimulationRepository.obtener_trabajo(sesion, job_id)
+
+    assert final.estado == "failed"
+    assert final.cancel_requested is True
+    assert final.error_message == (
+        modulo_worker.MENSAJE_CANCELACION_NO_CONFIRMADA
+    )
+    assert contar_registros(sesion, Resultado, simulacion.id) == 0
+    assert not ruta_resultado(tmp_path, simulacion.id).exists()
+
+
+def test_cancelacion_no_confirmada_rechaza_worker_ajeno(entorno):
+    sesion, _, _ = entorno
+    _, trabajo = crear_trabajo(
+        sesion, "SIM-CANCEL-WORKER-AJENO"
+    )
+
+    job_id = trabajo.job_id
+
+    assert SimulationRepository.reclamar_trabajo(
+        sesion, job_id, "worker-propietario"
+    ) is not None
+
+    assert SimulationRepository.solicitar_cancelacion(
+        sesion, job_id
+    ) is not None
+
+    resultado = SimulationRepository.actualizar_estado_trabajo(
+        sesion,
+        job_id,
+        "failed",
+        estado_esperado="running",
+        worker_id="worker-ajeno",
+        cancelacion_no_confirmada=True,
+    )
+
+    assert resultado is None
+
+    sesion.expire_all()
+    final = SimulationRepository.obtener_trabajo(sesion, job_id)
+
+    assert final.estado == "running"
+    assert final.worker_id == "worker-propietario"
+
+
+def test_bloquear_relanzamiento_cancelacion_no_confirmada(entorno):
+    sesion, _, _ = entorno
+
+    simulacion, trabajo = crear_trabajo(
+        sesion, "SIM-CANCEL-BLOQUEO-REINTENTO"
+    )
+
+    job_id = trabajo.job_id
+    sim_id = simulacion.id
+
+    assert SimulationRepository.reclamar_trabajo(
+        sesion, job_id, "worker-propietario"
+    ) is not None
+
+    assert SimulationRepository.solicitar_cancelacion(
+        sesion, job_id
+    ) is not None
+
+    assert SimulationRepository.actualizar_estado_trabajo(
+        sesion,
+        job_id,
+        "failed",
+        estado_esperado="running",
+        worker_id="worker-propietario",
+        cancelacion_no_confirmada=True,
+    ) is not None
+
+    assert SimulationRepository.crear_trabajo_unico(
+        sesion, sim_id
+    ) is None

@@ -727,6 +727,17 @@ class SimulationRepository:
         if activo is not None:
             return None
 
+        cancelacion_pendiente = db.execute(
+            select(SimulationJob.job_id).where(
+                SimulationJob.simulacion_id == simulacion_id,
+                SimulationJob.estado == "failed",
+                SimulationJob.cancel_requested.is_(True),
+            ).limit(1)
+        ).scalar_one_or_none()
+
+        if cancelacion_pendiente is not None:
+            return None
+
         datos: dict[str, Any] = {"simulacion_id": simulacion_id}
         if job_id is not None:
             datos["job_id"] = SimulationRepository._normalizar_job_id(job_id)
@@ -806,6 +817,7 @@ class SimulationRepository:
         finished_at: datetime | None = None,
         worker_id: str | None = None,
         commit: bool = True,
+        cancelacion_no_confirmada: bool = False,
     ) -> SimulationJob | None:
         if nuevo_estado not in ESTADOS_TRABAJO:
             raise ValueError(f"Estado de trabajo inválido: {nuevo_estado}")
@@ -844,7 +856,15 @@ class SimulationRepository:
         if worker_id is not None:
             condiciones.append(SimulationJob.worker_id == worker_id)
         if estado_actual in ESTADOS_ACTIVOS_TRABAJO and nuevo_estado != "canceled":
-            condiciones.append(SimulationJob.cancel_requested.is_(False))
+            if (
+                nuevo_estado == "failed"
+                and estado_actual == "running"
+                and worker_id is not None
+                and cancelacion_no_confirmada
+            ):
+                condiciones.append(SimulationJob.cancel_requested.is_(True))
+            else:
+                condiciones.append(SimulationJob.cancel_requested.is_(False))
 
         stmt = update(SimulationJob).where(*condiciones).values(**valores)
         try:

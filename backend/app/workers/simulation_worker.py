@@ -53,6 +53,7 @@ ResultPersister = Callable[..., None]
 
 MENSAJE_TIMEOUT = "La simulación excedió el tiempo límite permitido."
 MENSAJE_CANCELACION = "La ejecución fue cancelada por solicitud del usuario."
+MENSAJE_CANCELACION_NO_CONFIRMADA = "No se pudo confirmar la terminación de todos los procesos del trabajo."
 MENSAJE_ERROR_MOTOR = "El motor finalizó con un error durante la ejecución."
 MENSAJE_SALIDA_INVALIDA = "El motor no produjo un resultado JSON válido y completo."
 MENSAJE_PERSISTENCIA = "No se pudo persistir el resultado de la simulación."
@@ -456,6 +457,14 @@ class SimulationWorker:
 
             if motivo == "sin_propietario":
                 return None
+            if motivo == "cancelacion_no_confirmada":
+                return self._finalizar(
+                    db,
+                    job_uuid,
+                    "failed",
+                    error_message=MENSAJE_CANCELACION_NO_CONFIRMADA,
+                    cancelacion_no_confirmada=True,
+                )
             if motivo == "cancelado":
                 return self._finalizar(
                     db,
@@ -719,7 +728,7 @@ class SimulationWorker:
             return "local"
         return "distributed"
 
-    def _cancelar_remoto(self, job_uuid: UUID) -> None:
+    def _cancelar_remoto(self, job_uuid: UUID) -> bool:
         fallos = self.cluster.cancelar(str(job_uuid))
         if fallos:
             logger.error(
@@ -727,6 +736,8 @@ class SimulationWorker:
                 job_uuid,
                 ", ".join(fallos),
             )
+
+        return not fallos
 
     def _asegurar_terminacion(
         self,
@@ -792,7 +803,11 @@ class SimulationWorker:
                     return "sin_propietario", None
                 if trabajo.cancel_requested:
                     logger.info("Cancelación solicitada para el trabajo %s", job_uuid)
-                    self._terminar_grupo(proc, pgid, job_uuid, distribuida)
+                    confirmado = self._terminar_grupo(
+                        proc, pgid, job_uuid, distribuida
+                    )
+                    if not confirmado:
+                        return "cancelacion_no_confirmada", None
                     return "cancelado", None
 
             if ahora - ultimo_heartbeat >= self.heartbeat_interval:
@@ -867,9 +882,13 @@ class SimulationWorker:
         pgid: int,
         job_uuid: UUID | None = None,
         distribuida: bool = False,
-    ) -> None:
-        if distribuida and job_uuid is not None:
-            self._cancelar_remoto(job_uuid)
+    ) -> bool:
+        remoto_ok = True
+        if distribuida:
+            remoto_ok = (
+                job_uuid is not None
+                and self._cancelar_remoto(job_uuid)
+            )
         self._senal_grupo(pgid, signal.SIGTERM)
         try:
             proc.wait(timeout=self.termination_grace_seconds)
@@ -885,6 +904,16 @@ class SimulationWorker:
             logger.warning("Quedan procesos vivos en el grupo %s tras la terminación", pgid)
             self._senal_grupo(pgid, signal.SIGKILL)
 
+        limite = time.monotonic() + self.termination_grace_seconds
+        while self._grupo_activo(pgid) and time.monotonic() < limite:
+            time.sleep(0.05)
+
+        return (
+            remoto_ok
+            and proc.poll() is not None
+            and not self._grupo_activo(pgid)
+        )
+
     def _finalizar(
         self,
         db: Session,
@@ -894,9 +923,13 @@ class SimulationWorker:
         error_message: str | None = None,
         progress_percent: int | None = None,
         current_day: int | None = None,
+        cancelacion_no_confirmada: bool = False,
     ) -> SimulationJob | None:
         db.rollback()
-        if estado in ("failed", "completed"):
+        if (
+            estado in ("failed", "completed")
+            and not cancelacion_no_confirmada
+        ):
             actual = SimulationRepository.obtener_trabajo(db, job_uuid)
             if actual is not None and actual.cancel_requested:
                 estado = "canceled"
@@ -909,6 +942,7 @@ class SimulationWorker:
                 estado_esperado="running",
                 worker_id=self.worker_id,
                 error_message=error_message,
+                cancelacion_no_confirmada=cancelacion_no_confirmada,
                 progress_percent=progress_percent,
                 current_day=current_day,
                 commit=False,
