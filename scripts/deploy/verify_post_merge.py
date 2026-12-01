@@ -108,7 +108,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--openmp-threads", type=int, default=2)
     parser.add_argument("--job-timeout", type=int, default=180)
     parser.add_argument("--keep-simulations", action="store_true")
-    parser.add_argument("--catalog-endpoints", default="", help="Lista separada por comas de rutas GET de catálogos tras integrar 38GH.")
+    parser.add_argument(
+        "--catalog-endpoints",
+        default="/api/catalogs/zones,/api/catalogs/soils,/api/catalogs/varieties,/api/catalogs/scenarios",
+        help="Lista separada por comas de rutas GET de catálogos a verificar.",
+    )
     args = parser.parse_args(argv)
 
     created_ids_a: list[str] = []
@@ -225,7 +229,13 @@ def main(argv: list[str] | None = None) -> int:
         c, _, _ = request_json(args.base_url, method, path, token=token_b)
         assert_status(f"Aislamiento B -> {method} {path}", c, 404)
 
-    # 5. Catálogos (post-38GH si se indican rutas)
+    # 5. Catálogos agrícolas compartidos (38GH)
+    expected_catalog_totals = {
+        "/api/catalogs/zones": 6,
+        "/api/catalogs/soils": 4,
+        "/api/catalogs/varieties": 4,
+        "/api/catalogs/scenarios": 4,
+    }
     if args.catalog_endpoints.strip():
         for raw_ep in args.catalog_endpoints.split(","):
             ep = raw_ep.strip()
@@ -239,6 +249,12 @@ def main(argv: list[str] | None = None) -> int:
             assert_status(f"Catálogo Usuario B {ep}", c_b, 200)
             if data_a != data_b:
                 raise AssertionError(f"Catálogo {ep} difiere entre usuario A y B.")
+            if ep in expected_catalog_totals:
+                total = (data_a or {}).get("total")
+                if total != expected_catalog_totals[ep]:
+                    raise AssertionError(
+                        f"Catálogo {ep} esperaba total={expected_catalog_totals[ep]}, obtuvo {total}."
+                    )
             print(f"[OK] Catálogo compartido verificado: {ep}")
 
     # 6. Modalidades paralelas reales

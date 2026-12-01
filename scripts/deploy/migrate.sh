@@ -149,11 +149,15 @@ if [[ "$BEFORE_011" == "True" ]]; then
     compose_main run --rm --no-deps migrate sh -c "cd /app/backend && alembic upgrade 011_usuario_id_not_null"
 fi
 
-# 12. Aplicar migraciones posteriores disponibles (incluida futura 012+)
+# 12. Aplicar migraciones posteriores disponibles (incluida 012_catalogos_agricolas)
 log_info "Aplicando migraciones restantes hasta head (${HEAD_REV})..."
 compose_main run --rm --no-deps migrate sh -c "cd /app/backend && alembic upgrade head"
 
-# 13 y 14. Verificación final de integridad
+# 13. Carga inicial idempotente de catálogos agrícolas (post-012)
+log_info "Ejecutando carga inicial idempotente de catálogos agrícolas mediante app.db.seed_catalogs..."
+compose_main run --rm --no-deps migrate python -m app.db.seed_catalogs
+
+# 14. Verificación final de integridad
 FINAL_JSON="$(compose_main run --rm --no-deps migrate python /opt/agrochaco/deploy/migrate_guard.py --inspect)"
 FINAL_REV="$(python3 -c "import json,sys; print(json.loads(sys.argv[1])['current_revision'])" "$FINAL_JSON")"
 FINAL_SIMS="$(python3 -c "import json,sys; print(json.loads(sys.argv[1])['total_simulations'])" "$FINAL_JSON")"
@@ -165,7 +169,7 @@ if [[ "$FINAL_REV" != "$HEAD_REV" || "$FINAL_NULLS" -ne 0 || "$FINAL_SIMS" -lt "
 fi
 
 log_ok "Migración completada con éxito: rev=${FINAL_REV}, simulaciones=${FINAL_SIMS}, sin_propietario=${FINAL_NULLS}."
-log_info "Nota Fase 38GH: cuando la rama de Máquina 1 incorpore catálogos agrícolas (migración 012+), ejecute el cargador de catálogos definido por esa fase."
+log_ok "Catálogos agrícolas verificados/cargados de forma idempotente (app.db.seed_catalogs)."
 
 if [[ "$START_SERVICES" == true ]]; then
     "${SCRIPT_DIR}/up.sh" --mode "$MODE" --skip-preflight

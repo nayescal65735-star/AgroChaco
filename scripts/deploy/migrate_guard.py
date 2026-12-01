@@ -26,6 +26,7 @@ from sqlalchemy import create_engine, inspect, text
 
 REV_STAGE_NULLABLE = "010_simulaciones_usuario_id"
 REV_STAGE_NOT_NULL = "011_usuario_id_not_null"
+REV_STAGE_CATALOGS = "012_catalogos_agricolas"
 
 
 def _resolve_backend_dir() -> Path:
@@ -118,6 +119,7 @@ def inspect_database(backend_dir: Path, database_url: str) -> dict[str, object]:
     cur_idx = _index_of(current_rev)
     stage_010_idx = _index_of(REV_STAGE_NULLABLE)
     stage_011_idx = _index_of(REV_STAGE_NOT_NULL)
+    stage_012_idx = _index_of(REV_STAGE_CATALOGS)
 
     needs_historical_assignment = bool(
         has_simulaciones
@@ -140,6 +142,7 @@ def inspect_database(backend_dir: Path, database_url: str) -> dict[str, object]:
         "before_010": (not unknown_revision) and stage_010_idx >= 0 and cur_idx < stage_010_idx,
         "before_011": (not unknown_revision) and stage_011_idx >= 0 and cur_idx < stage_011_idx,
         "at_or_past_011": (not unknown_revision) and stage_011_idx >= 0 and cur_idx >= stage_011_idx,
+        "at_or_past_012": (not unknown_revision) and stage_012_idx >= 0 and cur_idx >= stage_012_idx,
         "lineage": lineage,
     }
 
@@ -147,6 +150,15 @@ def inspect_database(backend_dir: Path, database_url: str) -> dict[str, object]:
 def _run_alembic_upgrade(backend_dir: Path, target: str) -> int:
     proc = subprocess.run(
         ["alembic", "upgrade", target],
+        cwd=str(backend_dir),
+        check=False,
+    )
+    return int(proc.returncode)
+
+
+def _run_seed_catalogs(backend_dir: Path) -> int:
+    proc = subprocess.run(
+        [sys.executable, "-m", "app.db.seed_catalogs"],
         cwd=str(backend_dir),
         check=False,
     )
@@ -188,7 +200,9 @@ def main(argv: list[str] | None = None) -> int:
         return 1
 
     if status["at_head"]:
-        print(f"[migrate-guard] Esquema ya actualizado en head ({head}). Sin cambios.")
+        print(f"[migrate-guard] Esquema ya actualizado en head ({head}). Verificando catálogos...")
+        if status.get("at_or_past_012"):
+            return _run_seed_catalogs(backend_dir)
         return 0
 
     if status["needs_historical_assignment"]:
@@ -210,7 +224,11 @@ def main(argv: list[str] | None = None) -> int:
         f"[migrate-guard] Base verificada sin simulaciones huérfanas "
         f"(revisión actual={current}, objetivo={head}). Aplicando 'alembic upgrade head'..."
     )
-    return _run_alembic_upgrade(backend_dir, "head")
+    rc = _run_alembic_upgrade(backend_dir, "head")
+    if rc != 0:
+        return rc
+    print("[migrate-guard] Ejecutando carga inicial idempotente de catálogos agrícolas...")
+    return _run_seed_catalogs(backend_dir)
 
 
 if __name__ == "__main__":

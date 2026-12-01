@@ -112,9 +112,13 @@ if ($status.before_011) {
     Invoke-ComposeMain @("run", "--rm", "--no-deps", "migrate", "sh", "-c", "cd /app/backend && alembic upgrade 011_usuario_id_not_null")
 }
 
-# 12. Aplicar head (incluye futura 012+)
+# 12. Aplicar head (incluye 012_catalogos_agricolas)
 Write-Info "Aplicando migraciones restantes hasta head ($($status.head_revision))..."
 Invoke-ComposeMain @("run", "--rm", "--no-deps", "migrate", "sh", "-c", "cd /app/backend && alembic upgrade head")
+
+# 13. Carga inicial idempotente de catálogos agrícolas (post-012)
+Write-Info "Ejecutando carga inicial idempotente de catálogos agrícolas mediante app.db.seed_catalogs..."
+Invoke-ComposeMain @("run", "--rm", "--no-deps", "migrate", "python", "-m", "app.db.seed_catalogs")
 
 # 14. Verificación final
 $finalStatus = ((Invoke-ComposeMain @("run", "--rm", "--no-deps", "migrate", "python", "/opt/agrochaco/deploy/migrate_guard.py", "--inspect")) -join "`n") | ConvertFrom-Json
@@ -124,7 +128,7 @@ if ($finalStatus.current_revision -ne $status.head_revision -or [int]$finalStatu
 }
 
 Write-Ok "Migración completada: rev=$($finalStatus.current_revision), simulaciones=$($finalStatus.total_simulations), sin_propietario=$($finalStatus.null_owner_simulations)."
-Write-Info "Nota Fase 38GH: cuando se integre la migración 012+ de catálogos agrícolas, ejecute su cargador de datos correspondiente."
+Write-Ok "Catálogos agrícolas verificados/cargados de forma idempotente (app.db.seed_catalogs)."
 
 if ($StartServices) {
     & (Join-Path $script:DeployDir "up.ps1") -Mode $Mode -SkipPreflight

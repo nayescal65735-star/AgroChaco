@@ -58,6 +58,10 @@ if ! compose_main run --rm migrate; then
 fi
 log_ok "Esquema verificado/migrado."
 
+log_info "Verificando carga inicial idempotente de catálogos agrícolas..."
+compose_main run --rm --no-deps migrate python -m app.db.seed_catalogs
+log_ok "Catálogos agrícolas verificados/cargados."
+
 if [[ "$WITH_SEED" == true ]]; then
     log_info "Aprovisionando usuario semilla (idempotente)..."
     compose_main run --rm --no-deps migrate python -m app.db.seed_auth

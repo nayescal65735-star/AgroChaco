@@ -33,6 +33,10 @@ Write-Info "3/6 Ejecutando guarda segura de migraciones (migrate)..."
 Invoke-ComposeMain @("run", "--rm", "migrate")
 Write-Ok "Esquema verificado/migrado."
 
+Write-Info "Verificando carga inicial idempotente de catálogos agrícolas..."
+Invoke-ComposeMain @("run", "--rm", "--no-deps", "migrate", "python", "-m", "app.db.seed_catalogs")
+Write-Ok "Catálogos agrícolas verificados/cargados."
+
 if ($WithSeed) {
     Write-Info "Aprovisionando usuario semilla (idempotente)..."
     Invoke-ComposeMain @("run", "--rm", "--no-deps", "migrate", "python", "-m", "app.db.seed_auth")
