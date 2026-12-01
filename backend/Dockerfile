@@ -2,6 +2,8 @@
 
 FROM python:3.12-slim-bookworm AS motor-builder
 
+ARG BUILD_PARALLEL=2
+
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
         build-essential \
@@ -14,7 +16,7 @@ WORKDIR /tmp/motor-src
 COPY motor/ /tmp/motor-src/
 
 RUN cmake -S /tmp/motor-src -B /tmp/motor-build \
-    && cmake --build /tmp/motor-build --parallel "$(nproc)" \
+    && cmake --build /tmp/motor-build --parallel "${BUILD_PARALLEL}" \
     && test -x /tmp/motor-src/bin/agrochaco_secuencial \
     && test -x /tmp/motor-src/bin/agrochaco_openmp \
     && test -x /tmp/motor-src/bin/agrochaco_mpi \

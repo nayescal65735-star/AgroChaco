@@ -1,19 +1,21 @@
+name: agrochaco
+
 services:
   db:
     image: postgres:16
     container_name: agrochaco_db
     restart: unless-stopped
     environment:
-      POSTGRES_DB: ${POSTGRES_DB}
-      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_DB: ${POSTGRES_DB:-agrochaco}
+      POSTGRES_USER: ${POSTGRES_USER:-agrochaco_user}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
     ports:
-      - "${POSTGRES_PORT}:5432"
+      - "${POSTGRES_PORT:-5432}:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
       - ./backend/app/db/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-agrochaco_user} -d ${POSTGRES_DB:-agrochaco}"]
       interval: 5s
       timeout: 5s
       retries: 5
@@ -22,30 +24,40 @@ services:
     build:
       context: .
       dockerfile: backend/Dockerfile
+      args:
+        BUILD_PARALLEL: ${BACKEND_BUILD_PARALLEL:-2}
     image: agrochaco-backend:local
     container_name: agrochaco_migrate
     restart: "no"
-    env_file: .env
+    env_file:
+      - path: .env
+        required: false
     environment:
-      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-agrochaco_user}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-agrochaco}
+    volumes:
+      - ./scripts/deploy/migrate_guard.py:/opt/agrochaco/deploy/migrate_guard.py:ro
     depends_on:
       db:
         condition: service_healthy
-    command: ["sh", "-c", "cd /app/backend && alembic upgrade head"]
+    command: ["python", "/opt/agrochaco/deploy/migrate_guard.py"]
 
   backend:
     build:
       context: .
       dockerfile: backend/Dockerfile
+      args:
+        BUILD_PARALLEL: ${BACKEND_BUILD_PARALLEL:-2}
     image: agrochaco-backend:local
     container_name: agrochaco_backend
     restart: unless-stopped
-    env_file: .env
+    env_file:
+      - path: .env
+        required: false
     environment:
-      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-agrochaco_user}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-agrochaco}
       CORS_ALLOW_ORIGINS: ${CORS_ALLOW_ORIGINS:-http://localhost:5173,http://127.0.0.1:5173,http://localhost:5174,http://127.0.0.1:5174}
     ports:
-      - "8001:8001"
+      - "${BACKEND_PORT:-8001}:8001"
     volumes:
       - results_data:/app/results/simulations
     depends_on:
@@ -66,12 +78,16 @@ services:
     build:
       context: .
       dockerfile: backend/Dockerfile
+      args:
+        BUILD_PARALLEL: ${BACKEND_BUILD_PARALLEL:-2}
     image: agrochaco-backend:local
     container_name: agrochaco_worker
     restart: unless-stopped
-    env_file: .env
+    env_file:
+      - path: .env
+        required: false
     environment:
-      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-agrochaco_user}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-agrochaco}
     volumes:
       - results_data:/app/results/simulations
     depends_on:
@@ -79,7 +95,7 @@ services:
         condition: service_healthy
       migrate:
         condition: service_completed_successfully
-    command: ["python", "-m", "app.workers.simulation_worker", "--loop"]
+    command: ["sh", "-c", "python -m app.deploy.wait_for_schema && exec python -m app.workers.simulation_worker --loop"]
     init: true
     stop_grace_period: 15s
 
@@ -93,7 +109,7 @@ services:
     container_name: agrochaco_frontend
     restart: unless-stopped
     ports:
-      - "5174:80"
+      - "${FRONTEND_PORT:-5174}:80"
     depends_on:
       backend:
         condition: service_healthy
