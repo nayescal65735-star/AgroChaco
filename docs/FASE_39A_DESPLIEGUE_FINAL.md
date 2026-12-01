@@ -1,7 +1,7 @@
 # Fase 39A: Despliegue Final, Migraciones Seguras e Infraestructura Docker
 
-**Proyecto:** AgroChaco  
-**Rama:** `feature/integracion-docker-final`  
+**Proyecto:** AgroChaco
+**Rama:** `feature/integracion-docker-final`
 **Alcance:** Infraestructura Docker, migraciones seguras PostgreSQL, scripts de despliegue Linux/Windows y preparación de la defensa académica.
 
 ---
