@@ -4,8 +4,14 @@ import { useSimulations } from '../context';
 import { Card } from '../components/common/Card';
 import { StatusBadge } from '../components/common/StatusBadge';
 import { EngineBadge } from '../components/common/EngineBadge';
+import { HpcResources } from '../components/common/HpcResources';
 import { EfficiencyValue, SpeedupValue } from '../components/common/PerformanceMetricValue';
 import { mensajeErrorApi } from '../services/api';
+import {
+  describeExecutionState,
+  formatFixed,
+  getSparseDayTicks,
+} from '../utils/executionPresentation';
 import {
   Terminal,
   Activity,
@@ -15,6 +21,9 @@ import {
   RefreshCw,
   AlertCircle,
   Ban,
+  Clock,
+  PauseCircle,
+  XCircle,
 } from 'lucide-react';
 import {
   ResponsiveContainer,
@@ -27,6 +36,31 @@ import {
 } from 'recharts';
 
 const ESTADOS_TERMINALES = new Set(['completed', 'failed', 'canceled']);
+
+const ESTADO_VISUAL = {
+  info: { background: '#eff6ff', border: '#bfdbfe', color: '#1e40af' },
+  success: { background: '#f0fdf4', border: '#bbf7d0', color: '#166534' },
+  warning: { background: '#fffbeb', border: '#fde68a', color: '#92400e' },
+  danger: { background: '#fef2f2', border: '#fecaca', color: '#991b1b' },
+  neutral: { background: 'var(--bg-main)', border: 'var(--border-color)', color: 'var(--text-secondary)' },
+} as const;
+
+function iconoEstado(status: string) {
+  switch (status) {
+    case 'completed':
+      return <CheckCircle2 size={20} />;
+    case 'failed':
+      return <XCircle size={20} />;
+    case 'canceled':
+      return <Ban size={20} />;
+    case 'paused':
+      return <PauseCircle size={20} />;
+    case 'running':
+      return <Activity size={20} />;
+    default:
+      return <Clock size={20} />;
+  }
+}
 
 export function SimulationExecution() {
   const {
@@ -50,7 +84,6 @@ export function SimulationExecution() {
   const [isExecuting, setIsExecuting] = useState(false);
   const [isCanceling, setIsCanceling] = useState(false);
   const [executionError, setExecutionError] = useState<string | null>(null);
-  const [executionSuccess, setExecutionSuccess] = useState<string | null>(null);
 
   const runningSim =
     activeSimulation ||
@@ -67,6 +100,15 @@ export function SimulationExecution() {
     ? jobErrorsBySimulation[runningSim.id]
     : undefined;
   const errorVisible = executionError ?? errorDelTrabajo ?? null;
+  const estadoEjecucion = runningSim
+    ? describeExecutionState(activeJob?.status ?? runningSim.status, {
+        cancelRequested: activeJob?.cancelRequested,
+        error: errorDelTrabajo,
+      })
+    : null;
+  const estiloEstado = estadoEjecucion
+    ? ESTADO_VISUAL[estadoEjecucion.tone]
+    : ESTADO_VISUAL.neutral;
 
   const handleExecute = async () => {
     if (!runningSim || typeof runningSim.id !== 'string') {
@@ -79,14 +121,10 @@ export function SimulationExecution() {
 
     setExecutionError(null);
     clearJobError(runningSim.id);
-    setExecutionSuccess(null);
     setIsExecuting(true);
 
     try {
       await startExecution(runningSim.id);
-      setExecutionSuccess(
-        `Trabajo encolado para '${runningSim.config.name}'. El progreso se actualizará desde el worker.`
-      );
     } catch (error: unknown) {
       setExecutionError(
         mensajeErrorApi(error, 'No se pudo encolar la ejecución de la simulación.')
@@ -102,12 +140,8 @@ export function SimulationExecution() {
     }
     setIsCanceling(true);
     setExecutionError(null);
-    setExecutionSuccess(null);
     try {
       await cancelExecution(runningSim.id);
-      setExecutionSuccess(
-        'Cancelación solicitada. El worker confirmará el estado final del trabajo.'
-      );
     } catch (error: unknown) {
       setExecutionError(
         mensajeErrorApi(error, 'No se pudo solicitar la cancelación del trabajo.')
@@ -157,24 +191,17 @@ export function SimulationExecution() {
   }
 
   const currentDay = runningSim.currentDay;
-  let currentStage = 'Sin día confirmado por el motor';
-  if (currentDay !== undefined) {
-    currentStage = 'Emergencia (VE - V2)';
-    if (currentDay > 15 && currentDay <= 45) {
-      currentStage = 'Desarrollo Vegetativo (V6 - V12)';
-    } else if (currentDay > 45 && currentDay <= 68) {
-      currentStage = 'Floración y Polinización (R1)';
-    } else if (currentDay > 68 && currentDay <= 95) {
-      currentStage = 'Llenado de Grano (R2 - R4)';
-    } else if (currentDay > 95) {
-      currentStage = 'Madurez Fisiológica (R6)';
-    }
-  }
+  const etapaActual = [...runningSim.timelineData]
+    .reverse()
+    .find((punto) => currentDay === undefined || punto.day <= currentDay);
+  const currentStage =
+    etapaActual?.phenologicalStage ?? 'Sin etapa reportada por el motor';
 
   const visibleTimeline =
     currentDay === undefined
       ? runningSim.timelineData
       : runningSim.timelineData.filter((punto) => punto.day <= currentDay);
+  const xTicks = getSparseDayTicks(visibleTimeline);
   const resultadosCompletos =
     runningSim.status === 'completed' && runningSim.timelineData.length > 0;
 
@@ -195,7 +222,6 @@ export function SimulationExecution() {
             onChange={(event) => {
               setActiveSimulationId(event.target.value);
               setExecutionError(null);
-              setExecutionSuccess(null);
             }}
             style={{ width: 'auto', fontWeight: 600 }}
           >
@@ -285,30 +311,26 @@ export function SimulationExecution() {
         </div>
       )}
 
-      {executionSuccess && (
+      {estadoEjecucion && (
         <div
+          role="status"
+          aria-live="polite"
           style={{
             padding: '1rem',
             marginBottom: '1.25rem',
             borderRadius: 'var(--radius-md)',
-            background: '#f0fdf4',
-            border: '1px solid #bbf7d0',
-            color: '#166534',
+            background: estiloEstado.background,
+            border: `1px solid ${estiloEstado.border}`,
+            color: estiloEstado.color,
             display: 'flex',
             alignItems: 'center',
             gap: '0.75rem',
           }}
         >
-          <CheckCircle2 size={20} />
-          <div style={{ flex: 1, fontSize: '0.9rem' }}>{executionSuccess}</div>
-          <button
-            type="button"
-            className="btn btn-sm btn-outline"
-            onClick={() => setExecutionSuccess(null)}
-            style={{ borderColor: '#86efac', color: '#166534' }}
-          >
-            Cerrar
-          </button>
+          {iconoEstado(estadoEjecucion.status)}
+          <div style={{ flex: 1, fontSize: '0.9rem' }}>
+            <strong>{estadoEjecucion.label}:</strong> {estadoEjecucion.message}
+          </div>
         </div>
       )}
 
@@ -398,7 +420,7 @@ export function SimulationExecution() {
             </div>
             <div style={{ fontSize: '0.98rem', fontWeight: 700, color: '#0284c7', marginTop: '0.2rem' }}>
               {runningSim.soilMoistureFinalPercent != null
-                ? `${runningSim.soilMoistureFinalPercent}%`
+                ? `${formatFixed(runningSim.soilMoistureFinalPercent, 1)}%`
                 : 'Pendiente de resultados reales'}
             </div>
           </div>
@@ -409,7 +431,7 @@ export function SimulationExecution() {
             </div>
             <div style={{ fontSize: '0.98rem', fontWeight: 700, color: '#dc2626', marginTop: '0.2rem' }}>
               {runningSim.averageCWSI !== undefined
-                ? runningSim.averageCWSI.toFixed(3)
+                ? formatFixed(runningSim.averageCWSI, 3)
                 : 'Pendiente de resultados reales'}
             </div>
           </div>
@@ -449,7 +471,7 @@ export function SimulationExecution() {
               <span style={{ fontWeight: 700 }}>
                 Simulación completada
                 {runningSim.executionTimeSeconds !== undefined
-                  ? ` en ${runningSim.executionTimeSeconds} segundos`
+                  ? ` en ${formatFixed(runningSim.executionTimeSeconds, 6)} segundos`
                   : ''}
                 . Speedup: <SpeedupValue value={runningSim.speedup} compact /> · Eficiencia:{' '}
                 <EfficiencyValue efficiency={runningSim.efficiency} speedup={runningSim.speedup} />
@@ -471,10 +493,15 @@ export function SimulationExecution() {
         )}
       </Card>
 
+      <HpcResources
+        environment={runningSim.executionEnvironment}
+        executionResources={runningSim.executionResources}
+      />
+
       <div
         style={{
           display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(420px, 1fr))',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(min(420px, 100%), 1fr))',
           gap: '1.5rem',
           marginTop: '1.5rem',
         }}
@@ -490,18 +517,38 @@ export function SimulationExecution() {
         >
           <div style={{ height: '280px', width: '100%' }}>
             <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={visibleTimeline} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
+              <LineChart data={visibleTimeline} margin={{ top: 10, right: 14, left: -18, bottom: 6 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-                <XAxis dataKey="day" label={{ value: 'Día de Ciclo', position: 'insideBottom', offset: -5, fontSize: 11 }} />
-                <YAxis domain={[0, 1]} tick={{ fontSize: 11 }} />
+                <XAxis
+                  dataKey="day"
+                  ticks={xTicks}
+                  interval={0}
+                  tick={{ fontSize: 11 }}
+                  label={{ value: 'Día de Ciclo', position: 'insideBottom', offset: -2, fontSize: 11 }}
+                />
+                <YAxis
+                  yAxisId="cwsi"
+                  domain={[0, 1]}
+                  tick={{ fontSize: 11 }}
+                  label={{ value: 'CWSI (0–1)', angle: -90, position: 'insideLeft', fontSize: 11 }}
+                />
+                <YAxis
+                  yAxisId="eta"
+                  orientation="right"
+                  tick={{ fontSize: 11 }}
+                  label={{ value: 'ETa (mm/día)', angle: 90, position: 'insideRight', fontSize: 11 }}
+                />
                 <Tooltip
                   formatter={(val, name) => [
-                    name === 'cwsi' ? Number(val).toFixed(3) : `${val} mm`,
-                    name === 'cwsi' ? 'Índice CWSI' : 'ET Real (mm)',
+                    name === 'cwsi'
+                      ? formatFixed(Number(val), 3)
+                      : `${formatFixed(Number(val), 3)} mm/día`,
+                    name === 'cwsi' ? 'Índice CWSI' : 'ET Real ETa',
                   ]}
                   labelFormatter={(lbl) => `Día ${lbl}`}
                 />
                 <Line
+                  yAxisId="cwsi"
                   type="monotone"
                   dataKey="cwsi"
                   stroke="#dc2626"
@@ -510,6 +557,7 @@ export function SimulationExecution() {
                   name="cwsi"
                 />
                 <Line
+                  yAxisId="eta"
                   type="monotone"
                   dataKey="etActual"
                   stroke="var(--agri-green)"
@@ -527,7 +575,7 @@ export function SimulationExecution() {
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
               <div style={{ width: '12px', height: '3px', background: 'var(--agri-green)' }} />
-              <span>Evapotranspiración Actual ETa</span>
+              <span>Evapotranspiración Actual ETa (mm/día)</span>
             </div>
           </div>
         </Card>

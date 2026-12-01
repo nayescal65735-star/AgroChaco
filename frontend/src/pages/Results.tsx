@@ -2,13 +2,28 @@ import { useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useSimulations } from '../context';
 import { simulationService } from '../services/api';
-import { SOIL_INFOS } from '../services/mockData';
+import {
+  SOIL_INFOS,
+  scenarioLabel,
+  soilLabel,
+  varietyLabel,
+} from '../services/mockData';
 import { Card } from '../components/common/Card';
+import { HpcResources } from '../components/common/HpcResources';
 import { StatCard } from '../components/common/StatCard';
 import {
   formatEfficiency,
   formatSpeedup,
 } from '../utils/performanceMetrics';
+import {
+  buildPhenologicalStages,
+  describeSpatialBlock,
+  describeSpatialGrid,
+  formatFixed,
+  getSparseDayTicks,
+  REFERENCE_PHENOLOGICAL_STAGES,
+  summarizeExecutionEnvironment,
+} from '../utils/executionPresentation';
 import type { SpatialCell, TimelineDataPoint } from '../types';
 import {
   Droplets,
@@ -53,7 +68,7 @@ function mensajeErrorExportacion(error: unknown, formato: string): string {
 }
 
 function formatearMm(valor: number | null | undefined): string {
-  return valor == null ? 'No disponible' : `${valor.toFixed(3)} mm`;
+  return valor == null ? 'No disponible' : `${formatFixed(valor, 3)} mm`;
 }
 
 export function Results() {
@@ -62,6 +77,7 @@ export function Results() {
   const [selectedCell, setSelectedCell] = useState<SpatialCell | null>(null);
   const [exportando, setExportando] = useState<'json' | 'csv' | null>(null);
   const [exportError, setExportError] = useState<string | null>(null);
+  const [waterRowsVisible, setWaterRowsVisible] = useState(20);
   const exportandoRef = useRef(false);
 
   const currentSim = activeSimulation || simulations[0];
@@ -84,16 +100,25 @@ export function Results() {
     );
   }
 
-  const entorno = currentSim.executionEnvironment;
-  const modoTexto = entorno
-    ? entorno.mode === 'distributed'
-      ? (() => {
-          const planificados = entorno.planned ?? entorno.effective;
-          const observados = entorno.observed?.hosts ?? entorno.observedHosts ?? [];
-          return `Clúster: ${planificados.nodeCount} nodos planificados, ${planificados.processes}P×${planificados.threads}T · observados: ${observados.length}${observados.length ? ` (${observados.join(', ')})` : ' (sin evidencia MPI)'}`;
-        })()
-      : 'Ejecución local'
-    : undefined;
+  const entornoResumen = summarizeExecutionEnvironment(currentSim.executionEnvironment);
+  const spatialInfo = describeSpatialGrid(
+    currentSim.config.gridConfig,
+    currentSim.spatialGrid
+  );
+  const spatialBlock = selectedCell
+    ? describeSpatialBlock(selectedCell, currentSim.config.gridConfig, spatialInfo)
+    : null;
+  const phenologicalStages = buildPhenologicalStages(currentSim.timelineData);
+  const stageCards =
+    phenologicalStages.length > 0
+      ? phenologicalStages
+      : REFERENCE_PHENOLOGICAL_STAGES;
+  const usesReferenceStages = phenologicalStages.length === 0;
+  const waterBalanceRows = currentSim.timelineData.filter(
+    (point) => point.waterBalance
+  );
+  const visibleWaterRows = waterBalanceRows.slice(0, waterRowsVisible);
+  const xTicks = getSparseDayTicks(currentSim.timelineData);
   const rendimientoTexto =
     currentSim.speedup === undefined || currentSim.efficiency === undefined
       ? 'Pendiente de ejecución'
@@ -106,7 +131,7 @@ export function Results() {
   const referenciaTexto = currentSim.referenceSimulationId
     ? ` · Ref: ${currentSim.referenceSimulationId}`
     : '';
-  const performanceSubtext = `${rendimientoTexto}${referenciaTexto}${modoTexto ? ` · ${modoTexto}` : ''}`;
+  const performanceSubtext = `${rendimientoTexto}${referenciaTexto}${currentSim.executionEnvironment ? ` · ${entornoResumen.modeLabel}` : ''}`;
 
   const handleExport = async (formato: 'json' | 'csv') => {
     if (exportandoRef.current || !currentSim) return;
@@ -145,7 +170,7 @@ export function Results() {
         <div>
           <h1 className="page-title">Resultados &amp; Análisis Hidrológico</h1>
           <p className="page-description">
-            Evaluación agronómica del déficit hídrico, impacto en rendimiento y balance hídrico temporal en el Chaco.
+            Evaluación agronómica del déficit hídrico, impacto en rendimiento y balance hídrico temporal en el Chaco. Los índices CWSI son calculados por el modelo y no constituyen mediciones de campo.
           </p>
         </div>
 
@@ -153,7 +178,11 @@ export function Results() {
           <select
             className="form-select"
             value={currentSim.id}
-            onChange={(e) => setActiveSimulationId(e.target.value)}
+            onChange={(e) => {
+              setActiveSimulationId(e.target.value);
+              setWaterRowsVisible(20);
+              setSelectedCell(null);
+            }}
             style={{ width: 'auto', fontWeight: 600 }}
           >
             {simulations.map((s) => (
@@ -216,10 +245,10 @@ export function Results() {
       <div className="stats-grid">
         <StatCard
           label="Rendimiento Estimado"
-          value={currentSim.estimatedYieldTnHa != null ? `${currentSim.estimatedYieldTnHa.toFixed(2)} tn/ha` : 'Pendiente'}
+          value={currentSim.estimatedYieldTnHa != null ? `${formatFixed(currentSim.estimatedYieldTnHa, 2)} tn/ha` : 'Pendiente'}
           subtext={
             currentSim.yieldLossPercent != null
-              ? `Pérdida del ${currentSim.yieldLossPercent.toFixed(1)}% vs potencial${
+              ? `Pérdida del ${formatFixed(currentSim.yieldLossPercent, 1)}% vs potencial${
                   currentSim.nominalYieldTnHa != null
                     ? ` (${currentSim.nominalYieldTnHa} tn/ha)`
                     : ''
@@ -231,26 +260,31 @@ export function Results() {
         />
         <StatCard
           label="Déficit Hídrico Acumulado"
-          value={currentSim.waterDeficitMm != null ? `${currentSim.waterDeficitMm.toFixed(1)} mm` : 'Pendiente'}
+          value={currentSim.waterDeficitMm != null ? `${formatFixed(currentSim.waterDeficitMm, 1)} mm` : 'Pendiente'}
           subtext="Lámina de agua no satisfecha en ciclo"
           icon={<Droplets size={24} />}
           variant="agri"
         />
         <StatCard
           label="Estrés Hídrico Medio (CWSI)"
-          value={currentSim.averageCWSI != null ? currentSim.averageCWSI.toFixed(3) : 'Pendiente'}
-          subtext="Crop Water Stress Index promedio"
+          value={currentSim.averageCWSI != null ? formatFixed(currentSim.averageCWSI, 3) : 'Pendiente'}
+          subtext="Calculado por el modelo; no es una medición de campo"
           icon={<Activity size={24} />}
           variant="gold"
         />
         <StatCard
           label="Tiempo de Cómputo HPC"
-          value={currentSim.executionTimeSeconds != null ? `${currentSim.executionTimeSeconds.toFixed(3)}s` : 'Pendiente'}
+          value={currentSim.executionTimeSeconds != null ? `${formatFixed(currentSim.executionTimeSeconds, 3)}s` : 'Pendiente'}
           subtext={performanceSubtext}
           icon={<Layers size={24} />}
           variant="default"
         />
       </div>
+
+      <HpcResources
+        environment={currentSim.executionEnvironment}
+        executionResources={currentSim.executionResources}
+      />
 
       {/* Main Hydrological Timeline Chart */}
       <Card
@@ -294,6 +328,9 @@ export function Results() {
                 <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
                 <XAxis
                   dataKey="day"
+                  ticks={xTicks}
+                  interval={0}
+                  tick={{ fontSize: 11 }}
                   label={{ value: 'Día desde la Siembra', position: 'insideBottom', offset: -10, fontSize: 12 }}
                 />
                 <YAxis
@@ -307,6 +344,13 @@ export function Results() {
                   label={{ value: 'Humedad Suelo (%)', angle: 90, position: 'insideRight', fontSize: 12 }}
                 />
                 <Tooltip
+                  formatter={(value, name) => [
+                    `${formatFixed(Number(value), 3)} ${
+                      String(name).includes('Humedad') ? '%' : 'mm'
+                    }`,
+                    name,
+                  ]}
+                  labelFormatter={(label) => `Día ${label}`}
                   contentStyle={{
                     borderRadius: '8px',
                     borderColor: '#cbd5e1',
@@ -378,7 +422,6 @@ export function Results() {
           </div>
         )}
 
-        {/* Phenological stages explanation bar */}
         <div
           style={{
             display: 'grid',
@@ -389,35 +432,52 @@ export function Results() {
             borderTop: '1px solid var(--border-light)',
           }}
         >
-          <div style={{ padding: '0.6rem 0.8rem', background: 'var(--bg-main)', borderRadius: 'var(--radius-sm)' }}>
-            <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)', fontWeight: 700 }}>DÍAS 1 - 15</span>
-            <div style={{ fontWeight: 700, fontSize: '0.82rem', color: 'var(--navy)' }}>Emergencia (VE-V2)</div>
-            <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>Kc: 0.40 • Demanda baja</div>
-          </div>
-          <div style={{ padding: '0.6rem 0.8rem', background: 'var(--bg-main)', borderRadius: 'var(--radius-sm)' }}>
-            <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)', fontWeight: 700 }}>DÍAS 16 - 45</span>
-            <div style={{ fontWeight: 700, fontSize: '0.82rem', color: 'var(--navy)' }}>Vegetativo (V6-V12)</div>
-            <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>Kc: 0.75 • Desarrollo radicular</div>
-          </div>
-          <div style={{ padding: '0.6rem 0.8rem', background: '#fee2e2', borderRadius: 'var(--radius-sm)' }}>
-            <span style={{ fontSize: '0.72rem', color: '#991b1b', fontWeight: 700 }}>DÍAS 46 - 68 (CRÍTICO)</span>
-            <div style={{ fontWeight: 700, fontSize: '0.82rem', color: '#991b1b' }}>Floración / Polinización (R1)</div>
-            <div style={{ fontSize: '0.75rem', color: '#7f1d1d' }}>Kc: 1.20 • Máximo déficit</div>
-          </div>
-          <div style={{ padding: '0.6rem 0.8rem', background: 'var(--bg-main)', borderRadius: 'var(--radius-sm)' }}>
-            <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)', fontWeight: 700 }}>DÍAS 69 - 95</span>
-            <div style={{ fontWeight: 700, fontSize: '0.82rem', color: 'var(--navy)' }}>Llenado Grano (R2-R4)</div>
-            <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>Kc: 1.05 • Peso de grano</div>
-          </div>
-          <div style={{ padding: '0.6rem 0.8rem', background: 'var(--bg-main)', borderRadius: 'var(--radius-sm)' }}>
-            <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)', fontWeight: 700 }}>DÍAS 96 - 120</span>
-            <div style={{ fontWeight: 700, fontSize: '0.82rem', color: 'var(--navy)' }}>Maduración (R6)</div>
-            <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>Kc: 0.60 • Senescencia</div>
-          </div>
+          {stageCards.map((stage) => {
+            const critical = stage.stage.includes('Floración');
+            return (
+              <div
+                key={`${stage.stage}-${stage.startDay}`}
+                style={{
+                  padding: '0.6rem 0.8rem',
+                  background: critical ? '#fee2e2' : 'var(--bg-main)',
+                  borderRadius: 'var(--radius-sm)',
+                }}
+              >
+                <span
+                  style={{
+                    fontSize: '0.72rem',
+                    color: critical ? '#991b1b' : 'var(--text-muted)',
+                    fontWeight: 700,
+                  }}
+                >
+                  DÍAS {stage.startDay} - {stage.endDay}
+                </span>
+                <div
+                  style={{
+                    fontWeight: 700,
+                    fontSize: '0.82rem',
+                    color: critical ? '#991b1b' : 'var(--navy)',
+                  }}
+                >
+                  {stage.stage}
+                </div>
+                <div
+                  style={{
+                    fontSize: '0.75rem',
+                    color: critical ? '#7f1d1d' : 'var(--text-secondary)',
+                  }}
+                >
+                  Kc: {stage.kcReference}
+                </div>
+              </div>
+            );
+          })}
         </div>
 
         <div style={{ marginTop: '0.85rem', fontSize: '0.75rem', color: 'var(--text-muted)' }}>
-          Etapas y Kc de referencia del modelo; la serie mostrada arriba corresponde a la corrida seleccionada.
+          {usesReferenceStages
+            ? 'No hay serie temporal con etapas del motor para esta corrida; se muestran intervalos y Kc de referencia FAO-56.'
+            : 'Las etapas y sus intervalos provienen de la corrida seleccionada. Los valores de Kc son referenciales porque el motor no los incluye en la serie temporal.'}
         </div>
       </Card>
 
@@ -475,24 +535,58 @@ export function Results() {
                   </tr>
                 </thead>
                 <tbody>
-                  {currentSim.timelineData.map((point) => {
+                  {visibleWaterRows.map((point) => {
                     const balance = point.waterBalance;
                     if (!balance) return null;
                     return (
                       <tr key={point.day} style={{ borderTop: '1px solid var(--border-light)' }}>
                         <td style={{ padding: '0.4rem 0.5rem' }}>{point.day}</td>
-                        <td style={{ padding: '0.4rem 0.5rem', textAlign: 'right' }}>{balance.precipitationMm.toFixed(3)}</td>
-                        <td style={{ padding: '0.4rem 0.5rem', textAlign: 'right' }}>{balance.etcMm.toFixed(3)}</td>
-                        <td style={{ padding: '0.4rem 0.5rem', textAlign: 'right' }}>{balance.etaMm.toFixed(3)}</td>
-                        <td style={{ padding: '0.4rem 0.5rem', textAlign: 'right' }}>{balance.deepDrainageMm.toFixed(3)}</td>
-                        <td style={{ padding: '0.4rem 0.5rem', textAlign: 'right' }}>{balance.storageChangeMm.toFixed(3)}</td>
-                        <td style={{ padding: '0.4rem 0.5rem', textAlign: 'right' }}>{balance.balanceErrorMm.toFixed(3)}</td>
-                        <td style={{ padding: '0.4rem 0.5rem', textAlign: 'right' }}>{balance.rootDepthStorageRebaseMm.toFixed(3)}</td>
+                        <td style={{ padding: '0.4rem 0.5rem', textAlign: 'right' }}>{formatFixed(balance.precipitationMm, 3)}</td>
+                        <td style={{ padding: '0.4rem 0.5rem', textAlign: 'right' }}>{formatFixed(balance.etcMm, 3)}</td>
+                        <td style={{ padding: '0.4rem 0.5rem', textAlign: 'right' }}>{formatFixed(balance.etaMm, 3)}</td>
+                        <td style={{ padding: '0.4rem 0.5rem', textAlign: 'right' }}>{formatFixed(balance.deepDrainageMm, 3)}</td>
+                        <td style={{ padding: '0.4rem 0.5rem', textAlign: 'right' }}>{formatFixed(balance.storageChangeMm, 3)}</td>
+                        <td style={{ padding: '0.4rem 0.5rem', textAlign: 'right' }}>{formatFixed(balance.balanceErrorMm, 3)}</td>
+                        <td style={{ padding: '0.4rem 0.5rem', textAlign: 'right' }}>{formatFixed(balance.rootDepthStorageRebaseMm, 3)}</td>
                       </tr>
                     );
                   })}
                 </tbody>
               </table>
+            </div>
+
+            <div
+              style={{
+                marginTop: '0.65rem',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: '0.75rem',
+                flexWrap: 'wrap',
+                fontSize: '0.78rem',
+                color: 'var(--text-muted)',
+              }}
+            >
+              <span>
+                Mostrando {Math.min(waterRowsVisible, waterBalanceRows.length)} de{' '}
+                {waterBalanceRows.length} registros diarios. La exportación CSV/JSON conserva el
+                conjunto completo.
+              </span>
+              {waterBalanceRows.length > 20 && (
+                <button
+                  type="button"
+                  className="btn btn-outline btn-sm"
+                  onClick={() =>
+                    setWaterRowsVisible((actual) =>
+                      actual >= waterBalanceRows.length ? 20 : waterBalanceRows.length
+                    )
+                  }
+                >
+                  {waterRowsVisible >= waterBalanceRows.length
+                    ? 'Mostrar solo 20 registros'
+                    : `Mostrar los ${waterBalanceRows.length} días`}
+                </button>
+              )}
             </div>
 
             <div style={{ marginTop: '0.85rem', fontSize: '0.75rem', color: 'var(--text-muted)' }}>
@@ -510,7 +604,7 @@ export function Results() {
       <div
         style={{
           display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(380px, 1fr))',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(min(380px, 100%), 1fr))',
           gap: '1.5rem',
           marginTop: '1.5rem',
         }}
@@ -523,11 +617,13 @@ export function Results() {
               <span>Distribución Espacial del Estrés en la Parcela</span>
             </div>
           }
-          subtitle={`Malla de simulación bidimensional (${currentSim.spatialGrid.length} celdas en ${currentSim.config.zoneName})`}
+          subtitle={`${spatialInfo.subtitle} · ${currentSim.config.zoneName}`}
         >
           <div style={{ marginBottom: '1rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
             <span style={{ fontSize: '0.82rem', color: 'var(--text-secondary)' }}>
-              Pase el cursor sobre las celdas para inspeccionar el punto espacial:
+              {spatialInfo.isAggregated
+                ? 'Cada cuadro visual es una agregación de celdas reales. Pase el cursor para inspeccionar el bloque:'
+                : 'Pase el cursor sobre las celdas para inspeccionar el punto espacial:'}
             </span>
             <div style={{ display: 'flex', gap: '0.5rem', fontSize: '0.72rem' }}>
               <span style={{ display: 'flex', alignItems: 'center', gap: '3px' }}>
@@ -555,7 +651,7 @@ export function Results() {
             <div
               style={{
                 display: 'grid',
-                gridTemplateColumns: 'repeat(8, 1fr)',
+                gridTemplateColumns: `repeat(${Math.max(spatialInfo.visualCols, 1)}, 1fr)`,
                 gap: '6px',
                 padding: '12px',
                 background: 'var(--bg-main)',
@@ -563,19 +659,40 @@ export function Results() {
                 border: '1px solid var(--border-color)',
               }}
             >
-              {currentSim.spatialGrid.map((cell, idx) => (
-                <div
-                  key={idx}
-                  className="grid-cell"
-                  style={{
-                    backgroundColor: getCellColor(cell.cwsi),
-                    height: '42px',
-                  }}
-                  onMouseEnter={() => setSelectedCell(cell)}
-                >
-                  {cell.cwsi.toFixed(2)}
-                </div>
-              ))}
+              {currentSim.spatialGrid.map((cell, idx) => {
+                const block = describeSpatialBlock(
+                  cell,
+                  currentSim.config.gridConfig,
+                  spatialInfo
+                );
+                const title = block
+                  ? `Bloque visual X=${cell.x}, Y=${cell.y} · CWSI=${formatFixed(
+                      cell.cwsi,
+                      3
+                    )} · Humedad=${formatFixed(cell.moisture, 1)}% · Resume ${
+                      block.cellCount
+                    } celdas reales (filas ${block.rowStart + 1}-${block.rowEnd}, columnas ${
+                      block.colStart + 1
+                    }-${block.colEnd})`
+                  : `Bloque visual X=${cell.x}, Y=${cell.y} · CWSI=${formatFixed(
+                      cell.cwsi,
+                      3
+                    )}`;
+                return (
+                  <div
+                    key={idx}
+                    className="grid-cell"
+                    title={title}
+                    style={{
+                      backgroundColor: getCellColor(cell.cwsi),
+                      height: '42px',
+                    }}
+                    onMouseEnter={() => setSelectedCell(cell)}
+                  >
+                    {formatFixed(cell.cwsi, 2)}
+                  </div>
+                );
+              })}
             </div>
           )}
 
@@ -592,13 +709,24 @@ export function Results() {
           >
             {selectedCell ? (
               <div>
-                <strong>Coordenadas Celda:</strong> X: {selectedCell.x}, Y: {selectedCell.y} •{' '}
-                <strong>CWSI:</strong> {selectedCell.cwsi} •{' '}
-                <strong>Humedad:</strong> {selectedCell.moisture}% •{' '}
+                <strong>Bloque visual:</strong> X: {selectedCell.x}, Y: {selectedCell.y} •{' '}
+                <strong>CWSI promedio:</strong> {formatFixed(selectedCell.cwsi, 3)} •{' '}
+                <strong>Humedad promedio:</strong> {formatFixed(selectedCell.moisture, 1)}% •{' '}
                 <strong>Riesgo:</strong> {selectedCell.riskLevel.toUpperCase()}
+                {spatialBlock && (
+                  <>
+                    {' '}• <strong>Agregación:</strong> {spatialBlock.cellCount} celdas reales
+                    (filas {spatialBlock.rowStart + 1}-{spatialBlock.rowEnd}, columnas{' '}
+                    {spatialBlock.colStart + 1}-{spatialBlock.colEnd})
+                  </>
+                )}
               </div>
             ) : (
-              <div>Posicione el cursor sobre cualquier cuadrante para ver métricas micrometeorológicas.</div>
+              <div>
+                {spatialInfo.isAggregated
+                  ? 'Posicione el cursor sobre un bloque agregado para ver el promedio y las celdas reales que resume.'
+                  : 'Posicione el cursor sobre cualquier cuadrante para ver métricas micrometeorológicas.'}
+              </div>
             )}
           </div>
         </Card>
@@ -620,23 +748,24 @@ export function Results() {
               </div>
               <p style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', marginTop: '0.3rem' }}>
                 {peakStressPoint
-                  ? `Día ${peakStressPoint.day} (${peakStressPoint.phenologicalStage}): CWSI ${peakStressPoint.cwsi.toFixed(3)}, humedad del suelo ${peakStressPoint.soilMoisture.toFixed(1)}%.`
+                  ? `Día ${peakStressPoint.day} (${peakStressPoint.phenologicalStage}): CWSI ${formatFixed(peakStressPoint.cwsi, 3)}, humedad del suelo ${formatFixed(peakStressPoint.soilMoisture, 1)}%.`
                   : 'No hay serie temporal registrada para identificar el pico de estrés.'}
               </p>
             </div>
 
             <div style={{ padding: '0.85rem', background: 'var(--bg-main)', borderRadius: 'var(--radius-md)' }}>
               <div style={{ fontWeight: 700, color: 'var(--navy)', fontSize: '0.9rem' }}>
-                Configuración evaluada ({currentSim.config.cornVariety})
+                Configuración evaluada ({varietyLabel(currentSim.config.cornVariety)})
               </div>
               <p style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', marginTop: '0.3rem' }}>
-                Suelo: {currentSim.config.soilType} · Escenario: {currentSim.config.droughtScenario} · Duración:{' '}
+                Suelo: {soilLabel(currentSim.config.soilType)} · Escenario:{' '}
+                {scenarioLabel(currentSim.config.droughtScenario)} · Duración:{' '}
                 {currentSim.config.simulationDays} días. Rendimiento estimado:{' '}
                 {currentSim.estimatedYieldTnHa != null
-                  ? `${currentSim.estimatedYieldTnHa.toFixed(2)} tn/ha`
+                  ? `${formatFixed(currentSim.estimatedYieldTnHa, 2)} tn/ha`
                   : 'sin datos'}; pérdida:{' '}
                 {currentSim.yieldLossPercent != null
-                  ? `${currentSim.yieldLossPercent.toFixed(1)}%`
+                  ? `${formatFixed(currentSim.yieldLossPercent, 1)}%`
                   : 'sin datos'}.
               </p>
             </div>
@@ -647,7 +776,7 @@ export function Results() {
               </div>
               <p style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', marginTop: '0.3rem' }}>
                 {currentSim.waterDeficitMm != null
-                  ? `Déficit acumulado: ${currentSim.waterDeficitMm.toFixed(1)} mm. Cualquier recomendación de riego requiere validación agronómica adicional.`
+                  ? `Déficit acumulado: ${formatFixed(currentSim.waterDeficitMm, 1)} mm. Cualquier recomendación de riego requiere validación agronómica adicional.`
                   : 'No hay déficit acumulado registrado; no se emiten recomendaciones de riego.'}
               </p>
             </div>

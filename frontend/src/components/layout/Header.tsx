@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Menu, Wifi, WifiOff, LogOut, User as UserIcon, RefreshCw } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { Menu, Wifi, WifiOff, LogOut, RefreshCw, ChevronDown } from 'lucide-react';
 import { useAuth, useSimulations } from '../../context';
 import { useNavigate } from 'react-router-dom';
 
@@ -8,11 +8,35 @@ interface HeaderProps {
 }
 
 export function Header({ onToggleSidebar }: HeaderProps) {
-  const { user, logout } = useAuth();
+  const { user, isAcademicSession, logout } = useAuth();
   const { systemHealth, refreshSystemHealth } = useSimulations();
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const dropdownRef = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
+
+  useEffect(() => {
+    if (!isDropdownOpen) return;
+
+    const handleOutsideClick = (event: MouseEvent) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
+        setIsDropdownOpen(false);
+      }
+    };
+
+    const handleEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setIsDropdownOpen(false);
+      }
+    };
+
+    document.addEventListener('mousedown', handleOutsideClick);
+    document.addEventListener('keydown', handleEscape);
+    return () => {
+      document.removeEventListener('mousedown', handleOutsideClick);
+      document.removeEventListener('keydown', handleEscape);
+    };
+  }, [isDropdownOpen]);
 
   const handleRefresh = async () => {
     setIsRefreshing(true);
@@ -21,11 +45,19 @@ export function Header({ onToggleSidebar }: HeaderProps) {
   };
 
   const handleLogout = () => {
+    setIsDropdownOpen(false);
     logout();
-    navigate('/login');
+    navigate('/login', { replace: true });
   };
 
   const isOnline = systemHealth.backend === 'online';
+  const isChecking = systemHealth.backend === 'checking';
+
+  const statusText = isChecking
+    ? 'Verificando FastAPI...'
+    : isOnline
+    ? 'FastAPI Conectado'
+    : 'Sin conexión FastAPI';
 
   return (
     <header className="top-header">
@@ -34,7 +66,7 @@ export function Header({ onToggleSidebar }: HeaderProps) {
           type="button"
           className="menu-toggle-btn"
           onClick={onToggleSidebar}
-          aria-label="Toggle navigation menu"
+          aria-label="Abrir menú de navegación"
         >
           <Menu size={22} />
         </button>
@@ -54,14 +86,15 @@ export function Header({ onToggleSidebar }: HeaderProps) {
         {/* Backend & DB Health status badge */}
         <div
           className={`backend-indicator-badge ${isOnline ? 'online' : 'offline'}`}
-          title={`FastAPI: ${systemHealth.backend} | PostgreSQL: ${systemHealth.database} | Nodos: no reportados por la API`}
+          title={`FastAPI: ${systemHealth.backend} | PostgreSQL: ${systemHealth.database} | Nodos observados: por simulación; no telemetría global`}
         >
           {isOnline ? <Wifi size={14} /> : <WifiOff size={14} />}
-          <span>{isOnline ? 'FastAPI Conectado' : 'Modo Standalone / Demo'}</span>
+          <span className="backend-status-text">{statusText}</span>
           <button
             type="button"
             onClick={handleRefresh}
             title="Verificar conexión con backend FastAPI"
+            aria-label="Verificar conexión con backend FastAPI"
             style={{ display: 'inline-flex', padding: '2px', color: 'inherit' }}
           >
             <RefreshCw size={12} className={isRefreshing ? 'animate-spin' : ''} />
@@ -70,22 +103,30 @@ export function Header({ onToggleSidebar }: HeaderProps) {
 
         {/* User profile with dropdown */}
         {user ? (
-          <div className="user-profile-widget" onClick={() => setIsDropdownOpen(!isDropdownOpen)}>
-            {user.avatarUrl ? (
-              <img src={user.avatarUrl} alt={user.name} className="user-avatar" />
-            ) : (
-              <div className="user-avatar">
+          <div ref={dropdownRef} style={{ position: 'relative' }}>
+            <button
+              type="button"
+              className="user-profile-widget"
+              onClick={() => setIsDropdownOpen((prev) => !prev)}
+              aria-expanded={isDropdownOpen}
+              aria-haspopup="menu"
+            >
+              <div className="user-avatar" aria-hidden="true">
                 {user.name.charAt(0).toUpperCase()}
               </div>
-            )}
-            <div className="user-meta" style={{ display: 'none', minWidth: '100px' }}>
-              <span className="user-name">{user.name.split(' ')[0]}</span>
-              <span className="user-role-badge">{user.role.toUpperCase()}</span>
-            </div>
+              <div className="user-meta">
+                <span className="user-name">{user.name}</span>
+                <span className="user-role-badge">
+                  {isAcademicSession ? 'MODO ACADÉMICO' : user.role.toUpperCase()}
+                </span>
+              </div>
+              <ChevronDown size={14} color="var(--text-muted)" />
+            </button>
 
             {isDropdownOpen && (
               <div
                 className="profile-dropdown"
+                role="menu"
                 onClick={(e) => e.stopPropagation()}
               >
                 <div style={{ padding: '0.6rem 0.8rem', borderBottom: '1px solid var(--border-light)' }}>
@@ -98,18 +139,7 @@ export function Header({ onToggleSidebar }: HeaderProps) {
 
                 <button
                   type="button"
-                  className="profile-dropdown-item"
-                  onClick={() => {
-                    setIsDropdownOpen(false);
-                    navigate('/configuracion');
-                  }}
-                >
-                  <UserIcon size={16} />
-                  <span>Perfil &amp; Ajustes HPC</span>
-                </button>
-
-                <button
-                  type="button"
+                  role="menuitem"
                   className="profile-dropdown-item danger"
                   onClick={handleLogout}
                 >

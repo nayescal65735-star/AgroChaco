@@ -22,6 +22,7 @@ export interface SimulationContextType {
   stopExecution: (id: string) => void;
   deleteSimulation: (id: string) => Promise<void>;
   systemHealth: SystemHealthStatus;
+  connectionError: string | null;
   refreshSystemHealth: () => Promise<void>;
   isExecutionActive: boolean;
 }

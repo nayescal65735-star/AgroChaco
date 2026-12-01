@@ -1,5 +1,6 @@
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
-import { AuthProvider, SimulationProvider } from './context';
+import type { ReactNode } from 'react';
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
+import { AuthProvider, SimulationProvider, useAuth } from './context';
 import { AppLayout } from './components/layout/AppLayout';
 
 import { Login } from './pages/Login';
@@ -9,7 +10,17 @@ import { SimulationExecution } from './pages/SimulationExecution';
 import { Results } from './pages/Results';
 import { PerformanceComparison } from './pages/PerformanceComparison';
 import { History } from './pages/History';
-import { Settings } from './pages/Settings';
+
+function ProtectedRoute({ children }: { children: ReactNode }) {
+  const { isAuthenticated } = useAuth();
+  const location = useLocation();
+
+  if (!isAuthenticated) {
+    return <Navigate to="/login" replace state={{ from: location }} />;
+  }
+
+  return <>{children}</>;
+}
 
 export default function App() {
   return (
@@ -22,65 +33,70 @@ export default function App() {
             <Route
               path="/"
               element={
-                <AppLayout>
-                  <Dashboard />
-                </AppLayout>
+                <ProtectedRoute>
+                  <AppLayout>
+                    <Dashboard />
+                  </AppLayout>
+                </ProtectedRoute>
               }
             />
 
             <Route
               path="/nueva-simulacion"
               element={
-                <AppLayout>
-                  <NewSimulation />
-                </AppLayout>
+                <ProtectedRoute>
+                  <AppLayout>
+                    <NewSimulation />
+                  </AppLayout>
+                </ProtectedRoute>
               }
             />
 
             <Route
               path="/ejecucion"
               element={
-                <AppLayout>
-                  <SimulationExecution />
-                </AppLayout>
+                <ProtectedRoute>
+                  <AppLayout>
+                    <SimulationExecution />
+                  </AppLayout>
+                </ProtectedRoute>
               }
             />
 
             <Route
               path="/resultados"
               element={
-                <AppLayout>
-                  <Results />
-                </AppLayout>
+                <ProtectedRoute>
+                  <AppLayout>
+                    <Results />
+                  </AppLayout>
+                </ProtectedRoute>
               }
             />
 
             <Route
               path="/comparacion-rendimiento"
               element={
-                <AppLayout>
-                  <PerformanceComparison />
-                </AppLayout>
+                <ProtectedRoute>
+                  <AppLayout>
+                    <PerformanceComparison />
+                  </AppLayout>
+                </ProtectedRoute>
               }
             />
 
             <Route
               path="/historial"
               element={
-                <AppLayout>
-                  <History />
-                </AppLayout>
+                <ProtectedRoute>
+                  <AppLayout>
+                    <History />
+                  </AppLayout>
+                </ProtectedRoute>
               }
             />
 
-            <Route
-              path="/configuracion"
-              element={
-                <AppLayout>
-                  <Settings />
-                </AppLayout>
-              }
-            />
+            <Route path="/configuracion" element={<Navigate to="/" replace />} />
 
             {/* Fallback route */}
             <Route path="*" element={<Navigate to="/" replace />} />

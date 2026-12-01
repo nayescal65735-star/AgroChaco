@@ -5,6 +5,7 @@ import {
   GRAN_CHACO_ZONES,
   SOIL_INFOS,
   CORN_VARIETIES,
+  DROUGHT_SCENARIOS,
   ajustarHumedadInicial,
   humedadDentroDeLimites,
   limitesHumedadInicial,
@@ -160,7 +161,7 @@ export function NewSimulation() {
         <div
           style={{
             display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(360px, 1fr))',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(min(360px, 100%), 1fr))',
             gap: '1.5rem',
             marginBottom: '1.5rem',
           }}
@@ -198,10 +199,13 @@ export function NewSimulation() {
                 >
                   {GRAN_CHACO_ZONES.map((z) => (
                     <option key={z.id} value={z.id}>
-                      {z.name} ({z.department}) - Riesgo {z.currentRisk}
+                      {z.name} ({z.department}) - Riesgo ref. {z.currentRisk}
                     </option>
                   ))}
                 </select>
+                <span className="form-hint">
+                  Coordenadas, lluvia anual, temperatura base y riesgo son parámetros referenciales del catálogo local.
+                </span>
               </div>
 
               <div className="form-group">
@@ -256,6 +260,9 @@ export function NewSimulation() {
                     </option>
                   ))}
                 </select>
+                <span className="form-hint">
+                  Define duración de ciclo y rendimiento potencial; la rusticidad varietal es informativa.
+                </span>
               </div>
 
               <div className="form-group">
@@ -323,11 +330,15 @@ export function NewSimulation() {
                 value={droughtScenario}
                 onChange={(e) => setDroughtScenario(e.target.value as DroughtScenario)}
               >
-                <option value="historico">Histórico Normal (Promedios SENAMHI 1991-2020)</option>
-                <option value="moderado_ssp245">CMIP6 SSP2-4.5 (Calentamiento moderado +1.5°C)</option>
-                <option value="extremo_ssp585">CMIP6 SSP5-8.5 (Sequía severa proyectada +3.0°C)</option>
-                <option value="sequia_recente_2023">Sequía Extrema Reciente (Evento histórico 2023)</option>
+                {DROUGHT_SCENARIOS.map((scenario) => (
+                  <option key={scenario.id} value={scenario.id}>
+                    {scenario.label}
+                  </option>
+                ))}
               </select>
+              <span className="form-hint">
+                El motor aplica un generador determinista sintético (sin series diarias SENAMHI ni salidas CMIP6 reales).
+              </span>
             </div>
 
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '0.75rem' }}>
@@ -473,7 +484,7 @@ export function NewSimulation() {
                 <span style={{ fontWeight: 700, color: 'var(--engine-mpi)' }}>MPI Distribuido</span>
               </div>
               <p style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
-                Paso de mensajes en clúster. Descomposición de dominio 2D con intercambio de halos.
+                Paso de mensajes entre ranks. Descomposición de dominio 2D con intercambio de halos; los nodos efectivos se registran al ejecutar.
               </p>
             </div>
 
@@ -494,7 +505,7 @@ export function NewSimulation() {
                 <span style={{ fontWeight: 700, color: 'var(--gold-dark)' }}>Híbrido (MPI + OMP)</span>
               </div>
               <p style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
-                Máximo rendimiento HPC: procesos MPI entre nodos con hilos OpenMP multinúcleo.
+                Procesos MPI distribuidos en los nodos solicitados, con hilos OpenMP multinúcleo por proceso.
               </p>
             </div>
           </div>
@@ -567,7 +578,7 @@ export function NewSimulation() {
                       <option value={4}>4 nodos</option>
                     </select>
                     <span className="form-hint">
-                      La ejecución depende de los recursos disponibles en el backend. El clúster del laboratorio dispone de tres nodos virtuales alojados en una máquina física.
+                      Estos son nodos solicitados, no observados. La ejecución depende de los recursos del backend; el clúster del laboratorio dispone de tres nodos virtuales alojados en una máquina física.
                     </span>
                   </div>
                 </>

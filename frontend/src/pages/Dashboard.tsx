@@ -161,10 +161,10 @@ export function Dashboard() {
         <StatCard
           label="Superficie de Referencia"
           value={`${totalHectares.toLocaleString()} ha`}
-          subtext="6 municipios del catálogo DEMO"
+          subtext="6 municipios del catálogo de referencia"
           icon={<MapPin size={24} />}
           variant="default"
-          badge="DEMO"
+          badge="Referencia"
         />
         <StatCard
           label="Índice CWSI Promedio"
@@ -195,7 +195,7 @@ export function Dashboard() {
       <div
         style={{
           display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(420px, 1fr))',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(min(420px, 100%), 1fr))',
           gap: '1.5rem',
           marginBottom: '1.75rem',
         }}
@@ -210,8 +210,8 @@ export function Dashboard() {
           }
           subtitle="Valores de referencia del catálogo local; no son telemetría agroclimática en vivo"
           action={
-            <span className="system-tag" style={{ background: '#fef3c7', color: '#b45309' }}>
-              Datos DEMO
+            <span className="system-tag">
+              Catálogo local
             </span>
           }
         >

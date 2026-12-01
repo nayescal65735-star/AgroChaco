@@ -166,6 +166,17 @@ export interface SpatialCell {
   riskLevel: 'bajo' | 'moderado' | 'severo' | 'critico';
 }
 
+export interface LocalEnvironmentIdentity {
+  hostname: string | null;
+  machineId: string | null;
+  system?: string | null;
+  machine?: string | null;
+  nodeKind?: string | null;
+  source?: string | null;
+}
+
+type NodeReference = string[] | number;
+
 export interface ExecutionEnvironment {
   mode: 'local' | 'distributed';
   engine: string;
@@ -173,8 +184,8 @@ export interface ExecutionEnvironment {
   planned?: {
     processes: number;
     threads: number;
-    nodes: string[];
-    nodeCount: number;
+    nodes: NodeReference;
+    nodeCount?: number;
     slots?: Record<string, number>;
     cpuBudget?: number;
     distribution?: Record<string, { processes: number; threads: number; cpuUsed: number }>;
@@ -182,8 +193,9 @@ export interface ExecutionEnvironment {
   effective: {
     processes: number;
     threads: number;
-    nodes: string[];
+    nodes: NodeReference;
     nodeCount: number;
+    nodeCountSource?: string | null;
     slots?: Record<string, number>;
     cpuBudget?: number;
     nodeNamesAvailable?: boolean;
@@ -194,7 +206,11 @@ export interface ExecutionEnvironment {
     hosts: string[];
     ranks: Array<{ rank: number; size: number; host: string }>;
     source: string | null;
+    identitySource?: string | null;
+    nodeKind?: string | null;
+    localEnvironment?: LocalEnvironmentIdentity | null;
   };
+  localEnvironment?: LocalEnvironmentIdentity | null;
   placementObserved: boolean;
   observedHosts: string[];
   observedRanks: Array<{ rank: number; size: number; host: string }>;

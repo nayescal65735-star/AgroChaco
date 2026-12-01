@@ -1,11 +1,17 @@
 import { createContext } from 'react';
-import type { User, Role } from '../types';
+import type { User } from '../types';
+
+export interface LoginAttemptResult {
+  ok: boolean;
+  message?: string;
+}
 
 export interface AuthContextType {
   user: User | null;
   isAuthenticated: boolean;
-  loginAsDemo: (userId: string) => void;
-  loginCustom: (email: string, name?: string, role?: Role) => void;
+  isAcademicSession: boolean;
+  loginWithCredentials: (email: string, password: string) => Promise<LoginAttemptResult>;
+  loginAcademicAccess: () => void;
   logout: () => void;
 }
 

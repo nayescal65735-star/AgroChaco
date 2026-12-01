@@ -337,7 +337,7 @@ export function PerformanceComparison() {
       <div
         style={{
           display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(min(340px, 100%), 1fr))',
           gap: '1.5rem',
           marginBottom: '1.75rem',
         }}
@@ -378,8 +378,8 @@ export function PerformanceComparison() {
         >
           <p style={{ fontSize: '0.84rem', color: 'var(--text-secondary)', lineHeight: 1.6 }}>
             Los archivos no incluyen desglose de comunicación, consumo de RAM ni estimaciones de GFLOPs, por lo que
-            no se muestran. MPI se ejecutó en una única máquina física: no hay evidencia para atribuir diferencias a
-            nodos físicos ni a red inter-nodo.
+            no se muestran. MPI se ejecutó sobre 3 nodos virtuales Docker alojados en un único host físico: no hay red
+            inter-nodo física ni evidencia para atribuir diferencias a nodos físicos.
           </p>
         </Card>
       </div>

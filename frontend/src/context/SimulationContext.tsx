@@ -164,6 +164,7 @@ export function SimulationProvider({ children }: { children: ReactNode }) {
     databaseName: 'agrochaco_db',
     backendVersion: '1.0.0',
   });
+  const [connectionError, setConnectionError] = useState<string | null>(null);
 
   const jobsRef = useRef(jobsBySimulation);
   const jobIdsRef = useRef(jobIdsActivos);
@@ -391,6 +392,7 @@ export function SimulationProvider({ children }: { children: ReactNode }) {
       });
 
       setSimulations(fusionados);
+      setConnectionError(null);
       setActiveSimulationId((actual) => {
         if (actual && fusionados.some((simulacion) => simulacion.id === actual)) {
           return actual;
@@ -399,6 +401,12 @@ export function SimulationProvider({ children }: { children: ReactNode }) {
       });
     } catch (error) {
       console.error('No se pudieron cargar las simulaciones:', error);
+      setConnectionError(
+        mensajeErrorApi(
+          error,
+          'No se pudo conectar con el servidor FastAPI para obtener las simulaciones.'
+        )
+      );
     }
   }, []);
 
@@ -409,13 +417,30 @@ export function SimulationProvider({ children }: { children: ReactNode }) {
         (job) => job.status === 'queued' || job.status === 'running'
       ).length;
       setSystemHealth({ ...estado, activeJobs: activos });
-    } catch {
+      if (estado.backend === 'offline') {
+        setConnectionError(
+          'No hay conexión con el backend FastAPI. Verifique que la API esté en ejecución.'
+        );
+      } else if (estado.database === 'disconnected') {
+        setConnectionError(
+          'FastAPI está activo, pero no se pudo conectar con PostgreSQL.'
+        );
+      } else {
+        setConnectionError(null);
+      }
+    } catch (error) {
       setSystemHealth({
         backend: 'offline',
         database: 'disconnected',
         clusterNodes: 0,
         activeJobs: 0,
       });
+      setConnectionError(
+        mensajeErrorApi(
+          error,
+          'No se pudo verificar el estado de conexión con el backend FastAPI.'
+        )
+      );
     }
   }, []);
 
@@ -632,6 +657,7 @@ export function SimulationProvider({ children }: { children: ReactNode }) {
         stopExecution,
         deleteSimulation,
         systemHealth,
+        connectionError,
         refreshSystemHealth: refrescarEstadoSistema,
         isExecutionActive,
       }}

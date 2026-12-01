@@ -1,36 +1,67 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context';
-import { API_BASE_URL } from '../services/api';
-import { DEMO_USERS } from '../services/mockData';
-import { Sprout, Server, ShieldCheck, ArrowRight, BookOpen, AlertCircle } from 'lucide-react';
+import {
+  Sprout,
+  Server,
+  ShieldCheck,
+  ArrowRight,
+  BookOpen,
+  AlertCircle,
+  Eye,
+  EyeOff,
+  GraduationCap,
+  Loader2,
+} from 'lucide-react';
 
 export function Login() {
-  const { loginAsDemo, loginCustom } = useAuth();
+  const { isAuthenticated, loginWithCredentials, loginAcademicAccess } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState('');
 
-  const handleDemoSelect = (userId: string) => {
-    loginAsDemo(userId);
-    navigate('/');
+  const fromPath =
+    (location.state as { from?: { pathname?: string } } | null)?.from?.pathname || '/';
+
+  if (isAuthenticated) {
+    return <Navigate to={fromPath} replace />;
+  }
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (isSubmitting) return;
+
+    setIsSubmitting(true);
+    setError('');
+
+    try {
+      const result = await loginWithCredentials(email, password);
+      if (result.ok) {
+        navigate(fromPath, { replace: true });
+      } else {
+        setError(
+          result.message ||
+            'No se pudo validar las credenciales ingresadas.'
+        );
+      }
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
-  const handleCustomSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!email) {
-      setError('Por favor ingrese su correo institucional.');
-      return;
-    }
-    loginCustom(email, email.split('@')[0], 'investigador');
-    navigate('/');
+  const handleAcademicAccess = () => {
+    loginAcademicAccess();
+    navigate(fromPath, { replace: true });
   };
 
   return (
     <div
       style={{
-        minHeight: '100vh',
+        minHeight: '100dvh',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
@@ -41,13 +72,13 @@ export function Login() {
       <div
         style={{
           width: '100%',
-          maxWidth: '920px',
+          maxWidth: '900px',
           background: '#ffffff',
           borderRadius: 'var(--radius-xl)',
           boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.45)',
           overflow: 'hidden',
           display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(min(320px, 100%), 1fr))',
         }}
       >
         {/* Left Side: Scientific & Academic Branding */}
@@ -55,11 +86,11 @@ export function Login() {
           style={{
             background: 'linear-gradient(160deg, #17324D 0%, #2F6B4F 100%)',
             color: '#ffffff',
-            padding: '3rem 2.5rem',
+            padding: '2.75rem 2.25rem',
             display: 'flex',
             flexDirection: 'column',
             justifyContent: 'space-between',
-            position: 'relative',
+            gap: '2rem',
           }}
         >
           <div>
@@ -93,6 +124,7 @@ export function Login() {
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
+                  flexShrink: 0,
                   boxShadow: '0 4px 14px rgba(215, 168, 75, 0.4)',
                 }}
               >
@@ -106,30 +138,30 @@ export function Login() {
               </div>
             </div>
 
-            <p style={{ fontSize: '0.92rem', color: '#d8e5f1', lineHeight: 1.6, marginTop: '1.5rem' }}>
+            <p style={{ fontSize: '0.92rem', color: '#d8e5f1', lineHeight: 1.6, marginTop: '1.35rem' }}>
               Plataforma científica para la simulación numérica de déficit hídrico y estrés por sequía en cultivos de
-              maíz (<em>Zea mays L.</em>), acelerada mediante arquitecturas paralelas OpenMP y clústeres distribuidos MPI.
+              maíz (<em>Zea mays L.</em>), con ejecución secuencial, paralela OpenMP y distribuida MPI.
             </p>
 
-            <div style={{ marginTop: '2rem', display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+            <div style={{ marginTop: '1.85rem', display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', fontSize: '0.82rem', color: '#e2edf7' }}>
                 <ShieldCheck size={16} color="var(--gold)" />
                 <span>Modelo hidrológico FAO-56 Penman-Monteith</span>
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', fontSize: '0.82rem', color: '#e2edf7' }}>
                 <Server size={16} color="#34d399" />
-                <span>Escalabilidad Fuerte y Débil en clúster HPC</span>
+                <span>Ejecución paralela OpenMP, MPI e híbrida</span>
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', fontSize: '0.82rem', color: '#e2edf7' }}>
                 <BookOpen size={16} color="#93c5fd" />
-                <span>Integración con FastAPI y PostgreSQL 16</span>
+                <span>Persistencia científica con FastAPI y PostgreSQL</span>
               </div>
             </div>
           </div>
 
           <div
             style={{
-              paddingTop: '2rem',
+              paddingTop: '1.5rem',
               borderTop: '1px solid rgba(255, 255, 255, 0.15)',
               fontSize: '0.74rem',
               color: '#9cb5cb',
@@ -139,133 +171,59 @@ export function Login() {
           </div>
         </div>
 
-        {/* Right Side: Login Form & Quick Demo Selector */}
-        <div style={{ padding: '2.5rem', display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
-          <div style={{ marginBottom: '1.75rem' }}>
-            <h2 style={{ fontSize: '1.4rem', color: 'var(--navy)' }}>Acceso al Sistema</h2>
-            <p style={{ fontSize: '0.86rem', color: 'var(--text-secondary)', marginTop: '0.2rem' }}>
-              Seleccione una cuenta de demostración académica o ingrese sus credenciales.
+        {/* Right Side: Clean Login Form & Explicit Academic Access */}
+        <div
+          style={{
+            padding: '2.5rem 2.25rem',
+            display: 'flex',
+            flexDirection: 'column',
+            justifyContent: 'center',
+            gap: '1.35rem',
+          }}
+        >
+          <div>
+            <h2 style={{ fontSize: '1.45rem', color: 'var(--navy)' }}>Iniciar sesión</h2>
+            <p style={{ fontSize: '0.86rem', color: 'var(--text-secondary)', marginTop: '0.25rem' }}>
+              Ingrese sus credenciales registradas para acceder al entorno de simulación.
             </p>
-          </div>
-
-          {/* Quick Demo Selector */}
-          <div style={{ marginBottom: '1.75rem' }}>
-            <div
-              style={{
-                fontSize: '0.75rem',
-                textTransform: 'uppercase',
-                fontWeight: 700,
-                color: 'var(--text-muted)',
-                marginBottom: '0.65rem',
-                letterSpacing: '0.05em',
-              }}
-            >
-              Acceso Rápido con Perfiles de Demostración:
-            </div>
-
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.55rem' }}>
-              {DEMO_USERS.map((demoUser) => (
-                <button
-                  key={demoUser.id}
-                  type="button"
-                  onClick={() => handleDemoSelect(demoUser.id)}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '0.85rem',
-                    padding: '0.65rem 0.85rem',
-                    borderRadius: 'var(--radius-md)',
-                    border: '1px solid var(--border-color)',
-                    background: 'var(--bg-main)',
-                    textAlign: 'left',
-                    transition: 'all 0.15s ease',
-                  }}
-                  onMouseEnter={(e) => {
-                    e.currentTarget.style.borderColor = 'var(--agri-green)';
-                    e.currentTarget.style.backgroundColor = 'var(--soft-green)';
-                  }}
-                  onMouseLeave={(e) => {
-                    e.currentTarget.style.borderColor = 'var(--border-color)';
-                    e.currentTarget.style.backgroundColor = 'var(--bg-main)';
-                  }}
-                >
-                  <img
-                    src={demoUser.avatarUrl}
-                    alt={demoUser.name}
-                    style={{
-                      width: '38px',
-                      height: '38px',
-                      borderRadius: '50%',
-                      objectFit: 'cover',
-                      border: '2px solid var(--soft-green-border)',
-                    }}
-                  />
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ fontSize: '0.88rem', fontWeight: 700, color: 'var(--navy)' }}>
-                      {demoUser.name}
-                    </div>
-                    <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                      {demoUser.role === 'investigador'
-                        ? 'Investigadora Principal'
-                        : demoUser.role === 'operador_hpc'
-                        ? 'Operador HPC (DEMO)'
-                        : 'Especialista Agrónomo'} • {demoUser.institution.split('-')[0]}
-                    </div>
-                  </div>
-                  <ArrowRight size={16} color="var(--agri-green)" />
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '0.75rem',
-              margin: '1rem 0',
-              color: 'var(--text-muted)',
-              fontSize: '0.78rem',
-            }}
-          >
-            <div style={{ flex: 1, height: '1px', background: 'var(--border-color)' }} />
-            <span>o ingresar institucionalmente</span>
-            <div style={{ flex: 1, height: '1px', background: 'var(--border-color)' }} />
           </div>
 
           {error && (
             <div
+              role="alert"
               style={{
                 display: 'flex',
-                alignItems: 'center',
-                gap: '0.5rem',
-                padding: '0.65rem',
-                borderRadius: 'var(--radius-sm)',
-                background: '#fee2e2',
+                alignItems: 'flex-start',
+                gap: '0.6rem',
+                padding: '0.75rem 0.9rem',
+                borderRadius: 'var(--radius-md)',
+                background: '#fef2f2',
+                border: '1px solid #fecaca',
                 color: 'var(--status-danger)',
                 fontSize: '0.82rem',
-                marginBottom: '1rem',
+                lineHeight: 1.45,
               }}
             >
-              <AlertCircle size={16} />
+              <AlertCircle size={16} style={{ flexShrink: 0, marginTop: '2px' }} />
               <span>{error}</span>
             </div>
           )}
 
-          <form onSubmit={handleCustomSubmit}>
+          <form onSubmit={handleSubmit} noValidate>
             <div className="form-group">
               <label className="form-label" htmlFor="login-email">
-                Correo Institucional
+                Correo electrónico
               </label>
               <input
                 id="login-email"
                 type="email"
+                autoComplete="email"
                 className="form-input"
-                placeholder="investigador@agrochaco.edu.bo"
+                placeholder="nombre@dominio.edu.bo"
                 value={email}
                 onChange={(e) => {
                   setEmail(e.target.value);
-                  setError('');
+                  if (error) setError('');
                 }}
               />
             </div>
@@ -274,34 +232,97 @@ export function Login() {
               <label className="form-label" htmlFor="login-password">
                 Contraseña
               </label>
-              <input
-                id="login-password"
-                type="password"
-                className="form-input"
-                placeholder="••••••••••••"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-              />
+              <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
+                <input
+                  id="login-password"
+                  type={showPassword ? 'text' : 'password'}
+                  autoComplete="current-password"
+                  className="form-input"
+                  style={{ paddingRight: '2.75rem' }}
+                  placeholder="••••••••••••"
+                  value={password}
+                  onChange={(e) => {
+                    setPassword(e.target.value);
+                    if (error) setError('');
+                  }}
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  aria-label={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+                  title={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+                  style={{
+                    position: 'absolute',
+                    right: '0.65rem',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    padding: '0.25rem',
+                    color: 'var(--text-muted)',
+                    borderRadius: 'var(--radius-sm)',
+                  }}
+                >
+                  {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                </button>
+              </div>
             </div>
 
             <button
               type="submit"
               className="btn btn-primary"
-              style={{ width: '100%', marginTop: '0.5rem' }}
+              disabled={isSubmitting}
+              style={{ width: '100%', marginTop: '0.25rem' }}
             >
-              Iniciar Sesión en AgroChaco
+              {isSubmitting ? (
+                <>
+                  <Loader2 size={16} className="animate-spin" />
+                  <span>Verificando...</span>
+                </>
+              ) : (
+                <span>Iniciar sesión</span>
+              )}
             </button>
           </form>
 
+          {/* Explicit Temporary Academic Access (No Backend Auth Available Yet) */}
           <div
             style={{
-              marginTop: '1.5rem',
-              textAlign: 'center',
-              fontSize: '0.74rem',
-              color: 'var(--text-muted)',
+              padding: '1rem',
+              borderRadius: 'var(--radius-md)',
+              background: 'var(--soft-green)',
+              border: '1px solid var(--soft-green-border)',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '0.65rem',
             }}
           >
-            Backend FastAPI: <code>{API_BASE_URL}</code> • PostgreSQL 16
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '0.5rem',
+                fontSize: '0.82rem',
+                fontWeight: 700,
+                color: 'var(--navy)',
+              }}
+            >
+              <GraduationCap size={16} color="var(--agri-green)" />
+              <span>Acceso académico temporal (sin autenticación backend)</span>
+            </div>
+            <p style={{ fontSize: '0.76rem', color: 'var(--text-secondary)', lineHeight: 1.45 }}>
+              El backend actual no incluye gestión de usuarios ni verificación de contraseñas en PostgreSQL
+              (<code>/api/auth/login</code> y JWT pendientes). Para la evaluación y defensa académica puede ingresar
+              directamente mediante esta sesión temporal identificada.
+            </p>
+            <button
+              type="button"
+              className="btn btn-navy btn-sm"
+              onClick={handleAcademicAccess}
+              style={{ width: '100%', justifyContent: 'space-between', padding: '0.6rem 0.9rem' }}
+            >
+              <span>Ingresar con acceso académico</span>
+              <ArrowRight size={15} />
+            </button>
           </div>
         </div>
       </div>

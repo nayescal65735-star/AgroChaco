@@ -5,6 +5,12 @@ import { Card } from '../components/common/Card';
 import { StatusBadge } from '../components/common/StatusBadge';
 import { EngineBadge } from '../components/common/EngineBadge';
 import { SpeedupValue } from '../components/common/PerformanceMetricValue';
+import {
+  GRAN_CHACO_ZONES,
+  scenarioLabel,
+  soilLabel,
+  varietyLabel,
+} from '../services/mockData';
 import type { SimulationResult } from '../types';
 import {
   History as HistoryIcon,
@@ -127,12 +133,11 @@ export function History() {
               onChange={(e) => setSelectedZone(e.target.value)}
             >
               <option value="all">Todas las zonas</option>
-              <option value="yacuiba">Yacuiba (Tarija)</option>
-              <option value="villamontes">Villa Montes (Tarija)</option>
-              <option value="carapari">Caraparí (Tarija)</option>
-              <option value="charagua">Charagua (Santa Cruz)</option>
-              <option value="machareti">Macharetí (Chuquisaca)</option>
-              <option value="boyuibe">Boyuibe (Santa Cruz)</option>
+              {GRAN_CHACO_ZONES.map((z) => (
+                <option key={z.id} value={z.id}>
+                  {z.name} ({z.department})
+                </option>
+              ))}
             </select>
           </div>
 
@@ -231,9 +236,9 @@ export function History() {
                       </div>
                     </td>
                     <td>
-                      <div style={{ fontSize: '0.82rem', fontWeight: 600 }}>{sim.config.cornVariety}</div>
+                      <div style={{ fontSize: '0.82rem', fontWeight: 600 }}>{varietyLabel(sim.config.cornVariety)}</div>
                       <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>
-                        {sim.config.soilType}
+                        {soilLabel(sim.config.soilType)}
                       </div>
                     </td>
                     <td>
@@ -388,7 +393,7 @@ export function History() {
               </div>
               <div>
                 <span style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>ESCENARIO CLIMÁTICO</span>
-                <div style={{ fontWeight: 700 }}>{inspectSim.config.droughtScenario}</div>
+                <div style={{ fontWeight: 700 }}>{scenarioLabel(inspectSim.config.droughtScenario)}</div>
               </div>
             </div>
 

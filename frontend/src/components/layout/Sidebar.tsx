@@ -6,7 +6,6 @@ import {
   BarChart3,
   Zap,
   History,
-  Settings,
   Sprout,
   X,
   Server,
@@ -58,19 +57,13 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
       icon: <History size={19} />,
       badge: undefined,
     },
-    {
-      to: '/configuracion',
-      label: 'Configuración del Sistema',
-      icon: <Settings size={19} />,
-      badge: undefined,
-    },
   ];
 
   return (
     <>
       {isOpen && <div className="sidebar-backdrop" onClick={onClose} />}
 
-      <aside className={`sidebar ${isOpen ? 'open' : ''}`}>
+      <aside className={`sidebar ${isOpen ? 'open' : ''}`} aria-label="Navegación principal">
         <div className="sidebar-header">
           <div className="brand-icon-box">
             <Sprout size={24} />
@@ -82,6 +75,7 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
           <button
             type="button"
             className="menu-toggle-btn"
+            aria-label="Cerrar menú de navegación"
             style={{ color: '#ffffff', display: isOpen ? 'flex' : 'none' }}
             onClick={onClose}
           >
@@ -126,11 +120,11 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
           <div className="sidebar-hpc-pill">
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
               <Server size={14} color="#34d399" />
-              <span>Entorno HPC Local</span>
+              <span>Infraestructura HPC</span>
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
               <span style={{ fontSize: '0.72rem', color: '#94a3b8' }}>
-                Nodos: no reportados
+                Nodos obs.: según ejecución
               </span>
               <div className="status-dot" />
             </div>

@@ -3,35 +3,9 @@ import type {
   SoilInfo,
   SoilType,
   CornVariety,
-  User,
+  CornVarietyId,
+  DroughtScenario,
 } from '../types';
-
-export const DEMO_USERS: User[] = [
-  {
-    id: 'u-1',
-    name: 'Dra. Elena Vargas Morón',
-    email: 'elena.vargas@agrochaco.edu.bo',
-    role: 'investigador',
-    institution: 'Centro de Modelado Ambiental y Agrícola - UAGRM / UAJMS',
-    avatarUrl: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=150&auto=format&fit=crop&q=80',
-  },
-  {
-    id: 'u-2',
-    name: 'Ing. Carlos Céspedes Tarija',
-    email: 'carlos.cespedes@agrochaco.edu.bo',
-    role: 'operador_hpc',
-    institution: 'Laboratorio de Cómputo Distribuido Chaco HPC',
-    avatarUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80',
-  },
-  {
-    id: 'u-3',
-    name: 'Ing. Agr. Mateo Soliz',
-    email: 'mateo.soliz@agrochaco.edu.bo',
-    role: 'agronomo',
-    institution: 'Estación Experimental Gran Chaco - INIAF',
-    avatarUrl: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150&auto=format&fit=crop&q=80',
-  },
-];
 
 export const GRAN_CHACO_ZONES: GranChacoZone[] = [
   {
@@ -205,6 +179,62 @@ export const CORN_VARIETIES: CornVariety[] = [
     criticalStage: 'Floración femenina (R1)',
   },
 ];
+
+export interface DroughtScenarioInfo {
+  id: DroughtScenario;
+  label: string;
+  description: string;
+  tempModifierC: number;
+  rainMultiplier: number;
+  et0Multiplier: number;
+}
+
+export const DROUGHT_SCENARIOS: DroughtScenarioInfo[] = [
+  {
+    id: 'historico',
+    label: 'Histórico base referencial (modelo sintético determinista)',
+    description: 'Sin perturbación climática adicional (+0.0 °C, precipitación ×1.00, ET0 ×1.00).',
+    tempModifierC: 0.0,
+    rainMultiplier: 1.0,
+    et0Multiplier: 1.0,
+  },
+  {
+    id: 'moderado_ssp245',
+    label: 'Sequía moderada tipo SSP2-4.5 (+1.5 °C, lluvia ×0.75)',
+    description: 'Perturbación sintética determinista (+1.5 °C, precipitación ×0.75, ET0 ×1.10).',
+    tempModifierC: 1.5,
+    rainMultiplier: 0.75,
+    et0Multiplier: 1.1,
+  },
+  {
+    id: 'extremo_ssp585',
+    label: 'Sequía severa tipo SSP5-8.5 (+3.2 °C, lluvia ×0.45)',
+    description: 'Perturbación sintética determinista (+3.2 °C, precipitación ×0.45, ET0 ×1.25).',
+    tempModifierC: 3.2,
+    rainMultiplier: 0.45,
+    et0Multiplier: 1.25,
+  },
+  {
+    id: 'sequia_recente_2023',
+    label: 'Sequía extrema tipo evento 2023 (+2.8 °C, lluvia ×0.50)',
+    description: 'Perturbación sintética determinista (+2.8 °C, precipitación ×0.50, ET0 ×1.20 y 2.0 mm en día 60).',
+    tempModifierC: 2.8,
+    rainMultiplier: 0.5,
+    et0Multiplier: 1.2,
+  },
+];
+
+export function soilLabel(soilType: SoilType | string): string {
+  return SOIL_INFOS.find((item) => item.id === soilType)?.label ?? soilType;
+}
+
+export function varietyLabel(varietyId: CornVarietyId | string): string {
+  return CORN_VARIETIES.find((item) => item.id === varietyId)?.name ?? varietyId;
+}
+
+export function scenarioLabel(scenarioId: DroughtScenario | string): string {
+  return DROUGHT_SCENARIOS.find((item) => item.id === scenarioId)?.label ?? scenarioId;
+}
 
 export const SCIENTIFIC_CONSTANTS = {
   fao56Description: 'Ecuación de Penman-Monteith (FAO-56) para evapotranspiración de referencia (ET0) diaria calculada con radiación neta, velocidad de viento a 2m, temperatura media y presión de vapor.',
