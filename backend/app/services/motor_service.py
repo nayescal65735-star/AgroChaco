@@ -10,7 +10,7 @@ Gestiona:
 7. Persistencia transaccional atómica de métricas HPC y biofísicas en PostgreSQL mediante SimulationRepository.
 """
 
-from decimal import Decimal, ROUND_HALF_UP
+from decimal import Decimal, DecimalException, ROUND_HALF_UP
 import json
 import logging
 import math
@@ -74,6 +74,44 @@ def _cuantizar_tiempo(valor: Decimal) -> Decimal:
     return valor.quantize(TIEMPO_QUANTUM, rounding=ROUND_HALF_UP)
 
 
+def _tiempo_hpc_persistible(raw_value: Any) -> Decimal:
+    """Convierte un tiempo medido a la escala persistible sin desbordar ni fabricar valores."""
+    valor = _decimal_hpc_metric(raw_value)
+    if valor is None:
+        return Decimal("0.000000000")
+    try:
+        cuantizado = _cuantizar_tiempo(valor)
+    except (DecimalException, ArithmeticError, ValueError):
+        return Decimal("0.000000000")
+    return cuantizado if cuantizado > 0 else Decimal("0.000000000")
+
+
+def _recurso_entero(valor: Any) -> int | None:
+    if valor is None or isinstance(valor, bool):
+        return None
+    try:
+        numero = int(valor)
+    except (TypeError, ValueError, OverflowError):
+        return None
+    return numero if numero > 0 else None
+
+
+def _detalle_json_persistible(output_data: dict[str, Any]) -> dict[str, Any]:
+    """Evita que tiempos no finitos rompan el JSON; no los transforma en mediciones."""
+    valor = output_data.get("executionTimeSeconds")
+    if valor is None:
+        return output_data
+    try:
+        numero = float(valor)
+    except (TypeError, ValueError):
+        return output_data
+    if math.isfinite(numero):
+        return output_data
+    detalle = dict(output_data)
+    detalle["executionTimeSeconds"] = None
+    return detalle
+
+
 def _cuantizar_speedup(valor: Decimal) -> Decimal:
     return valor.quantize(SPEEDUP_QUANTUM, rounding=ROUND_HALF_UP)
 
@@ -82,50 +120,114 @@ def _cuantizar_eficiencia(valor: Decimal) -> Decimal:
     return valor.quantize(EFICIENCIA_QUANTUM, rounding=ROUND_HALF_UP)
 
 
-def _normalizar_config_comparable(config_dict: dict[str, Any]) -> dict[str, Any] | None:
+def _texto_config(config_dict: dict[str, Any], clave: str, *, minusculas: bool = False) -> str | None:
+    valor = config_dict.get(clave)
+    if not isinstance(valor, str):
+        return None
+    normalizado = valor.strip()
+    if not normalizado:
+        return None
+    return normalizado.lower() if minusculas else normalizado
+
+
+def _entero_positivo(valor: Any) -> int | None:
+    if valor is None or isinstance(valor, bool):
+        return None
     try:
+        numero = int(valor)
+    except (TypeError, ValueError, OverflowError):
+        return None
+    return numero if numero > 0 else None
+
+
+def _normalizar_config_comparable(config_dict: dict[str, Any]) -> dict[str, Any] | None:
+    """Normaliza y exige todos los parámetros biofísicos y espaciales comparables."""
+    if not isinstance(config_dict, dict):
+        return None
+    try:
+        zone = _texto_config(config_dict, "zone", minusculas=True)
+        corn_variety = _texto_config(config_dict, "cornVariety", minusculas=True)
+        planting_date = _texto_config(config_dict, "plantingDate")
+        drought_scenario = _texto_config(config_dict, "droughtScenario", minusculas=True)
+        if not all((zone, corn_variety, planting_date, drought_scenario)):
+            return None
+
         soil_type = validar_soil_type(config_dict.get("soilType"))
         humedad = canonizar_humedad_inicial(config_dict.get("initialMoisturePercent"))
         validar_humedad_inicial(humedad, soil_type)
-        grid = config_dict.get("gridConfig") or {}
-        rows = int(grid.get("rows", config_dict.get("rows", 0)))
-        cols = int(grid.get("cols", config_dict.get("cols", 0)))
-        cell_size = float(grid.get("cellSizeMeters", config_dict.get("cellSizeMeters", 0.0)))
-        if rows <= 0 or cols <= 0 or not math.isfinite(cell_size) or cell_size <= 0:
+
+        dias = _entero_positivo(config_dict.get("simulationDays"))
+        if dias is None or dias > 365:
             return None
+
+        grid = config_dict.get("gridConfig")
+        if not isinstance(grid, dict):
+            grid = {}
+        rows = _entero_positivo(grid.get("rows", config_dict.get("rows")))
+        cols = _entero_positivo(grid.get("cols", config_dict.get("cols")))
+        if rows is None or cols is None or rows * cols > 1_000_000:
+            return None
+        cell_size_raw = grid.get("cellSizeMeters", config_dict.get("cellSizeMeters"))
+        if cell_size_raw is None or isinstance(cell_size_raw, bool):
+            return None
+        cell_size = float(cell_size_raw)
+        if not math.isfinite(cell_size) or cell_size <= 0:
+            return None
+
         return {
-            "zone": str(config_dict.get("zone", "")).strip().lower(),
+            "zone": zone,
             "soilType": soil_type,
-            "cornVariety": str(config_dict.get("cornVariety", "")).strip().lower(),
-            "plantingDate": str(config_dict.get("plantingDate", "")),
+            "cornVariety": corn_variety,
+            "plantingDate": planting_date,
             "initialMoisturePercent": float(humedad),
-            "droughtScenario": str(config_dict.get("droughtScenario", "")).strip().lower(),
-            "simulationDays": int(config_dict.get("simulationDays", 0)),
+            "droughtScenario": drought_scenario,
+            "simulationDays": dias,
             "gridConfig": {
                 "rows": rows,
                 "cols": cols,
                 "cellSizeMeters": cell_size,
             },
         }
-    except Exception:
+    except (TypeError, ValueError, ArithmeticError):
         return None
 
 
 def _alcance_medicion(entorno: Any) -> str | None:
+    """Clasifica executionTimeSeconds como tiempo de cómputo del motor, no wall-clock externo."""
     if not isinstance(entorno, dict):
         return None
     modo = str(entorno.get("mode", "")).strip().lower()
-    if modo == "distributed":
-        return "distributed_wall_clock"
-    if modo == "local":
-        return "local_wall_clock"
+    if modo in ("local", "distributed"):
+        return "engine_compute_time"
     return None
+
+
+def _normalizar_identidad_local(identidad: Any) -> dict[str, Any] | None:
+    if not isinstance(identidad, dict):
+        return None
+    hostname = str(identidad.get("hostname") or "").strip().lower() or None
+    machine_id = str(identidad.get("machineId") or identidad.get("machine_id") or "").strip() or None
+    if not hostname and not machine_id:
+        return None
+    return {
+        "hostname": hostname,
+        "machineId": machine_id,
+        "system": str(identidad.get("system") or "").strip().lower() or None,
+        "machine": str(identidad.get("machine") or "").strip().lower() or None,
+        "nodeKind": str(identidad.get("nodeKind") or "").strip().lower() or None,
+    }
 
 
 def _identidad_entorno(entorno: Any) -> dict[str, Any] | None:
     if not isinstance(entorno, dict):
         return None
     observado = entorno.get("observed") if isinstance(entorno.get("observed"), dict) else {}
+
+    identidad_local_raw = entorno.get("localEnvironment") or entorno.get("localIdentity")
+    if not isinstance(identidad_local_raw, dict):
+        identidad_local_raw = observado.get("localEnvironment") or observado.get("localIdentity")
+    identidad_local = _normalizar_identidad_local(identidad_local_raw)
+
     hosts = observado.get("hosts")
     if not isinstance(hosts, list):
         hosts = entorno.get("observedHosts")
@@ -133,33 +235,51 @@ def _identidad_entorno(entorno: Any) -> dict[str, Any] | None:
     modo = str(entorno.get("mode", "")).strip().lower() or None
     alcance = _alcance_medicion(entorno)
     node_kind = str(observado.get("nodeKind", "")).strip().lower() or None
+    if node_kind is None and identidad_local is not None:
+        node_kind = identidad_local.get("nodeKind")
     return {
         "mode": modo,
         "measurementScope": alcance,
+        "localEnvironment": identidad_local,
         "hosts": hosts_norm,
         "nodeKind": node_kind,
     }
 
 
+def _node_kind_compatible(actual: dict[str, Any], referencia: dict[str, Any]) -> bool:
+    kind_a = actual.get("nodeKind")
+    kind_r = referencia.get("nodeKind")
+    return not (kind_a and kind_r and kind_a != kind_r)
+
+
 def _entornos_comparables(actual: dict[str, Any] | None, referencia: dict[str, Any] | None) -> bool:
     if not actual or not referencia:
         return False
-    if actual.get("measurementScope") != referencia.get("measurementScope"):
+    if not actual.get("measurementScope") or actual.get("measurementScope") != referencia.get("measurementScope"):
         return False
-    if actual.get("mode") != referencia.get("mode"):
+    if not actual.get("mode") or actual.get("mode") != referencia.get("mode"):
         return False
-    hosts_a = actual.get("hosts") or []
-    hosts_r = referencia.get("hosts") or []
-    # Sin evidencia de identidad de host no se compara automáticamente.
-    if not hosts_a or not hosts_r:
+    if not _node_kind_compatible(actual, referencia):
         return False
-    if hosts_a != hosts_r:
-        return False
-    kind_a = actual.get("nodeKind")
-    kind_r = referencia.get("nodeKind")
-    if kind_a and kind_r and kind_a != kind_r:
-        return False
-    return True
+
+    modo = actual.get("mode")
+    if modo == "local":
+        local_a = actual.get("localEnvironment")
+        local_r = referencia.get("localEnvironment")
+        if local_a or local_r:
+            # La identidad local solo es comparable si ambas ejecuciones la acreditan.
+            return bool(local_a and local_r and local_a == local_r)
+        hosts_a = actual.get("hosts") or []
+        hosts_r = referencia.get("hosts") or []
+        return bool(hosts_a and hosts_r and hosts_a == hosts_r)
+
+    if modo == "distributed":
+        hosts_a = actual.get("hosts") or []
+        hosts_r = referencia.get("hosts") or []
+        # Sin evidencia de nodos observados no se compara automáticamente.
+        return bool(hosts_a and hosts_r and hosts_a == hosts_r)
+
+    return False
 
 
 def _firma_comparabilidad(config_dict: dict[str, Any], output_data: dict[str, Any]) -> dict[str, Any] | None:
@@ -555,6 +675,9 @@ class MotorService:
             .where(
                 Rendimiento.simulacion_id != simulation_id,
                 Rendimiento.modalidad == "secuencial",
+                Rendimiento.hilos == 1,
+                Rendimiento.procesos == 1,
+                Rendimiento.nodos == 1,
                 Rendimiento.tiempo_segundos > 0,
                 Simulacion.estado == "completed",
                 Simulacion.es_demo.is_(False),
@@ -566,6 +689,16 @@ class MotorService:
             detalle = SimulationRepository.obtener_detalle_resultado(db, simulacion.id)
             if not isinstance(detalle, dict):
                 continue
+            estado_detalle = detalle.get("status")
+            if estado_detalle is not None and estado_detalle != "completed":
+                continue
+            tiempo_ref = _decimal_hpc_metric(rendimiento.tiempo_segundos)
+            tiempo_detalle = _decimal_hpc_metric(detalle.get("executionTimeSeconds"))
+            if tiempo_ref is None or tiempo_detalle is None:
+                continue
+            # El tiempo persistido debe corresponder al resultado detallado de la referencia.
+            if _cuantizar_tiempo(tiempo_ref) != _cuantizar_tiempo(tiempo_detalle):
+                continue
             config_ref = detalle.get("config") if isinstance(detalle.get("config"), dict) else {}
             if not config_ref and simulacion.parametro and isinstance(simulacion.parametro.configuracion_json, dict):
                 config_ref = dict(simulacion.parametro.configuracion_json)
@@ -573,12 +706,12 @@ class MotorService:
             firma_ref = _firma_comparabilidad(config_ref, detalle)
             if not _configs_comparables(firma_actual, firma_ref):
                 continue
-            tiempo_ref = _decimal_hpc_metric(rendimiento.tiempo_segundos)
-            if tiempo_ref is None:
+            tiempo_cuantizado = _cuantizar_tiempo(tiempo_ref)
+            if tiempo_cuantizado <= 0:
                 continue
             return {
                 "simulation_id": simulacion.id,
-                "tiempo_segundos": _cuantizar_tiempo(tiempo_ref),
+                "tiempo_segundos": tiempo_cuantizado,
             }
         return None
 
@@ -596,6 +729,9 @@ class MotorService:
         tiempo = _decimal_hpc_metric(tiempo_segundos)
         if tiempo is None:
             return None, None, None, None
+        tiempo = _cuantizar_tiempo(tiempo)
+        if tiempo <= 0:
+            return None, None, None, None
         recursos = _recursos_efectivos(modalidad, hilos, procesos)
         if recursos is None:
             return None, None, None, None
@@ -607,7 +743,7 @@ class MotorService:
                 _cuantizar_speedup(Decimal("1")),
                 _cuantizar_eficiencia(Decimal("1")),
                 simulation_id,
-                _cuantizar_tiempo(tiempo),
+                tiempo,
             )
 
         referencia = cls._buscar_referencia_secuencial(db, simulation_id, firma_actual)
@@ -617,13 +753,21 @@ class MotorService:
         tiempo_ref = referencia["tiempo_segundos"]
         if tiempo_ref <= 0:
             return None, None, None, None
-        speedup = tiempo_ref / tiempo
-        eficiencia = speedup / Decimal(recursos)
-        if not speedup.is_finite() or not eficiencia.is_finite() or speedup <= 0 or eficiencia <= 0:
+        try:
+            speedup = tiempo_ref / tiempo
+            eficiencia = speedup / Decimal(recursos)
+            if not speedup.is_finite() or not eficiencia.is_finite() or speedup <= 0 or eficiencia <= 0:
+                return None, None, None, None
+            speedup_cuantizado = _cuantizar_speedup(speedup)
+            eficiencia_cuantizada = _cuantizar_eficiencia(eficiencia)
+        except (DecimalException, ArithmeticError, ValueError):
+            return None, None, None, None
+        # Un redondeo a cero no es una medición válida.
+        if speedup_cuantizado <= 0 or eficiencia_cuantizada <= 0:
             return None, None, None, None
         return (
-            _cuantizar_speedup(speedup),
-            _cuantizar_eficiencia(eficiencia),
+            speedup_cuantizado,
+            eficiencia_cuantizada,
             str(referencia["simulation_id"]),
             tiempo_ref,
         )
@@ -715,8 +859,7 @@ class MotorService:
         }
 
         # --- B. CÁLCULO DE MÉTRICAS HPC ---
-        tiempo_raw = _decimal_hpc_metric(output_data.get("executionTimeSeconds"))
-        tiempo_segundos = _cuantizar_tiempo(tiempo_raw) if tiempo_raw is not None else Decimal("0.000000000")
+        tiempo_segundos = _tiempo_hpc_persistible(output_data.get("executionTimeSeconds"))
 
         effective_config = output_data.get("config") or {}
 
@@ -730,9 +873,9 @@ class MotorService:
         procesos = 1
         nodos = 1
         if engine in ("openmp", "hibrido"):
-            hilos = int(valor_efectivo("openmpThreads") or 1)
+            hilos = _recurso_entero(valor_efectivo("openmpThreads")) or 0
         if engine in ("mpi", "hibrido"):
-            procesos = int(valor_efectivo("mpiProcesses") or 1)
+            procesos = _recurso_entero(valor_efectivo("mpiProcesses")) or 0
 
         entorno = output_data.get("executionEnvironment") or {}
         observacion = observacion_motor(output_data)
@@ -746,30 +889,37 @@ class MotorService:
             nodos = max(1, len({str(h).strip() for h in hosts_observados if str(h).strip()}))
 
         if isinstance(entorno, dict):
-            efectivo = entorno.get("effective") or {}
-            planificado = entorno.get("planned") or {}
+            efectivo = entorno.get("effective")
             # Solo usar recursos reportados como efectivos por la ejecución/entorno.
             # "planned" no se considera evidencia de recursos efectivos verificados.
-            fuente_recursos = efectivo if isinstance(efectivo, dict) and efectivo else {}
-            if isinstance(fuente_recursos, dict) and fuente_recursos:
-                if fuente_recursos.get("processes") is not None:
-                    procesos = int(fuente_recursos["processes"])
-                if fuente_recursos.get("threads") is not None:
-                    hilos = int(fuente_recursos["threads"])
-                if not hosts_observados and fuente_recursos.get("nodeCount") is not None:
-                    nodos = int(fuente_recursos["nodeCount"])
-            elif isinstance(planificado, dict):
-                # Sin evidencia efectiva, conservar recursos solicitados/configurados.
-                pass
+            if isinstance(efectivo, dict) and efectivo:
+                if efectivo.get("processes") is not None:
+                    procesos = _recurso_entero(efectivo["processes"]) or 0
+                if efectivo.get("threads") is not None:
+                    hilos = _recurso_entero(efectivo["threads"]) or 0
+                if not hosts_observados and efectivo.get("nodeCount") is not None:
+                    nodos = _recurso_entero(efectivo["nodeCount"]) or 1
+
+        if engine == "secuencial":
+            hilos = 1
+            procesos = 1
+
+        grid_efectivo = valor_efectivo("gridConfig")
+        if not isinstance(grid_efectivo, dict):
+            grid_efectivo = config_dict.get("gridConfig")
+        if not isinstance(grid_efectivo, dict):
+            grid_efectivo = {}
 
         config_comparable = {
             **dict(config_dict),
             "engine": engine,
-            "simulationDays": int(valor_efectivo("simulationDays") or config_dict.get("simulationDays") or 0),
+            "simulationDays": valor_efectivo("simulationDays"),
             "gridConfig": {
-                "rows": int((valor_efectivo("gridConfig") or config_dict.get("gridConfig") or {}).get("rows", config_dict.get("rows", 0))),
-                "cols": int((valor_efectivo("gridConfig") or config_dict.get("gridConfig") or {}).get("cols", config_dict.get("cols", 0))),
-                "cellSizeMeters": float((valor_efectivo("gridConfig") or config_dict.get("gridConfig") or {}).get("cellSizeMeters", config_dict.get("cellSizeMeters", 0.0))),
+                "rows": grid_efectivo.get("rows", config_dict.get("rows")),
+                "cols": grid_efectivo.get("cols", config_dict.get("cols")),
+                "cellSizeMeters": grid_efectivo.get(
+                    "cellSizeMeters", config_dict.get("cellSizeMeters")
+                ),
             },
             "initialMoisturePercent": valor_efectivo("initialMoisturePercent"),
             "soilType": valor_efectivo("soilType"),
@@ -791,9 +941,11 @@ class MotorService:
 
         datos_rendimiento = {
             "modalidad": engine,
-            "hilos": hilos,
-            "procesos": procesos,
-            "nodos": nodos,
+            # El esquema exige recursos > 0; los valores no verificados quedan como
+            # 1 sólo para persistir el tiempo, mientras speedup/eficiencia siguen NULL.
+            "hilos": max(1, hilos),
+            "procesos": max(1, procesos),
+            "nodos": max(1, nodos),
             "tiempo_segundos": tiempo_segundos,
             "speedup": speedup,
             "eficiencia": eficiencia,
@@ -818,6 +970,6 @@ class MotorService:
             datos_rendimiento=datos_rendimiento,
             nuevo_estado="completed",
             mensaje_evento=mensaje_evento,
-            detalle_json=output_data,
+            detalle_json=_detalle_json_persistible(output_data),
             commit=commit,
         )

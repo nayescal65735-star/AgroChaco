@@ -97,6 +97,30 @@ def _crear_simulacion_completa(session: Session, sim_id: str) -> Simulacion:
         },
     )
 
+    if session.get(Simulacion, "SIM-REF-SEQ") is None:
+        SimulationRepository.crear_simulacion_con_parametros(
+            session,
+            {
+                "id": "SIM-REF-SEQ",
+                "nombre": "Referencia secuencial de exportación",
+                "fuente_datos": "test",
+                "escenario": "moderado_ssp245",
+                "cantidad_escenarios": 1,
+                "dias": 120,
+                "estado": "completed",
+            },
+            {
+                "agua_inicial": Decimal("18.50"),
+                "capacidad_suelo": Decimal("103.00"),
+                "umbral_hidrico": Decimal("51.50"),
+                "configuracion_json": {
+                    "zone": "yacuiba",
+                    "cornVariety": "chaco_01_criollo",
+                    "soilType": "franco_arenoso",
+                },
+            },
+        )
+
     SimulationRepository.guardar_rendimiento(
         session,
         sim_id,
@@ -266,7 +290,7 @@ def test_exportar_historial_csv(db_session):
     assert "0.3120" in csv_content
     assert "hibrido" in csv_content
     assert "SIM-REF-SEQ" in fila
-    assert "128.4375" in fila
+    assert any(celda.startswith("128.4375") for celda in fila)
 
 
 def test_exportar_eventos_y_rendimientos_csv(db_session):

@@ -1,0 +1,15 @@
+#ifndef AGROCHACO_MODEL_VERSION_HPP
+#define AGROCHACO_MODEL_VERSION_HPP
+
+// Versión científica del modelo, independiente del compilador.
+#define AGROCHACO_SCIENTIFIC_MODEL_VERSION "@AGROCHACO_SCIENTIFIC_VERSION@"
+#define AGROCHACO_MODEL_DIGEST "@AGROCHACO_MODEL_DIGEST@"
+
+// Identidad de la compilación concreta usada para ejecutar el motor.
+#define AGROCHACO_BUILD_IDENTITY "@AGROCHACO_BUILD_IDENTITY@"
+#define AGROCHACO_BUILD_VERSION "@AGROCHACO_BUILD_VERSION@"
+
+// La comparabilidad HPC usa la identidad completa de compilación.
+#define AGROCHACO_MODEL_VERSION AGROCHACO_BUILD_VERSION
+
+#endif

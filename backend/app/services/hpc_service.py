@@ -1,11 +1,14 @@
 """Configuración, validación y construcción segura de ejecuciones MPI distribuidas."""
 
 from dataclasses import dataclass
+import hashlib
 import json
 import os
 from pathlib import Path
+import platform
 import re
 import shlex
+import socket
 import subprocess
 from typing import Any, Mapping
 from uuid import UUID
@@ -465,6 +468,37 @@ class HPCPlan:
         }
 
 
+def _hostname_local() -> str | None:
+    try:
+        valor = socket.gethostname().strip().lower()
+    except OSError:
+        return None
+    return valor or None
+
+
+def _machine_id_local() -> str | None:
+    for ruta in (Path("/etc/machine-id"), Path("/var/lib/dbus/machine-id")):
+        try:
+            crudo = ruta.read_text(encoding="utf-8").strip()
+        except OSError:
+            continue
+        if crudo:
+            return hashlib.sha256(crudo.encode("utf-8")).hexdigest()[:32]
+    return None
+
+
+def identidad_entorno_local() -> dict[str, Any]:
+    """Identidad verificable del proceso local, separada de los ranks MPI observados."""
+    return {
+        "hostname": _hostname_local(),
+        "machineId": _machine_id_local(),
+        "system": platform.system().strip().lower() or None,
+        "machine": platform.machine().strip().lower() or None,
+        "nodeKind": "local-process",
+        "source": "worker-local",
+    }
+
+
 def entorno_local(
     config_dict: Mapping[str, Any], observacion: dict[str, Any] | None = None
 ) -> dict[str, Any]:
@@ -480,6 +514,7 @@ def entorno_local(
         hilos = int(config_dict.get("openmpThreads") or 1)
     hosts = list(observacion["hosts"]) if observacion else []
     ranks = list(observacion["ranks"]) if observacion else []
+    identidad_local = identidad_entorno_local()
     recursos = {"processes": procesos, "threads": hilos, "nodes": 1}
     return {
         "mode": "local",
@@ -493,6 +528,7 @@ def entorno_local(
             "nodeCountSource": "motor" if hosts else "sin-evidencia",
             "nodeNamesAvailable": bool(hosts),
         },
+        "localEnvironment": identidad_local,
         "preflight": {
             "consistent": False,
             "hosts": [],
@@ -505,6 +541,7 @@ def entorno_local(
             "consistent": bool(hosts),
             "hosts": hosts,
             "ranks": ranks,
+            "localEnvironment": identidad_local,
             "source": "motor" if observacion else None,
             "identitySource": "MPI_Get_processor_name" if observacion else None,
             "nodeKind": "local-process",

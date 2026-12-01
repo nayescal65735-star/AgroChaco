@@ -99,6 +99,7 @@ class Simulacion(Base):
     )
     rendimientos = relationship(
         "Rendimiento",
+        foreign_keys="Rendimiento.simulacion_id",
         back_populates="simulacion",
         cascade="all, delete-orphan",
         passive_deletes=True,

@@ -23,6 +23,7 @@ from app.services.hpc_service import (
     HPCClusterLauncher,
     HPCConfig,
     HPCConfigurationError,
+    entorno_local,
     observacion_motor,
     parsear_placement,
     validar_observacion_motor,
@@ -206,6 +207,24 @@ class TestConfiguracionHPC(unittest.TestCase):
         self.assertEqual(con_evidencia["observed"]["source"], "motor")
         self.assertEqual(con_evidencia["observed"]["nodeKind"], "virtual-container")
         self.assertFalse(con_evidencia["preflight"]["consistent"])
+
+    def test_entorno_local_expone_identidad_sin_inventar_hosts(self) -> None:
+        secuencial = entorno_local({"engine": "secuencial"})
+        openmp = entorno_local({"engine": "openmp", "openmpThreads": 4})
+        self.assertEqual(secuencial["observed"]["hosts"], [])
+        self.assertEqual(openmp["observed"]["hosts"], [])
+        self.assertEqual(secuencial["localEnvironment"], openmp["localEnvironment"])
+        identidad = secuencial["localEnvironment"]
+        self.assertTrue(identidad.get("hostname") or identidad.get("machineId"))
+        self.assertEqual(identidad["source"], "worker-local")
+        self.assertEqual(secuencial["effective"]["processes"], 1)
+        self.assertEqual(openmp["effective"]["threads"], 4)
+
+        observacion = observacion_motor(SALIDA_OK)
+        mpi = entorno_local(CONFIG_MPI, observacion)
+        self.assertEqual(mpi["localEnvironment"], identidad)
+        self.assertEqual(mpi["observed"]["hosts"], NODOS_OBSERVADOS)
+        self.assertEqual(mpi["observed"]["ranks"], NODOS_OBSERVADOS)
 
     def test_observacion_del_motor_debe_ser_coherente(self) -> None:
         observacion = observacion_motor(SALIDA_OK)

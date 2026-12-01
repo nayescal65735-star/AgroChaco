@@ -13,6 +13,9 @@ PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
 load_dotenv(PROJECT_ROOT / ".env", override=False)
 
+PREFIJO_BASE_TEMPORAL = "agrochaco_tests_"
+BASES_PROTEGIDAS = {"postgres", "template0", "template1", "agrochaco"}
+
 _usuario = os.getenv("POSTGRES_USER", "agrochaco_user")
 _clave = os.getenv("POSTGRES_PASSWORD")
 if not _clave:
@@ -20,7 +23,23 @@ if not _clave:
 
 _host = os.getenv("POSTGRES_HOST", "localhost")
 _puerto = int(os.getenv("POSTGRES_PORT", "5432"))
-_base_temporal = f"agrochaco_tests_{uuid4().hex[:8]}"
+_base_principal = os.getenv("POSTGRES_DB", "agrochaco")
+_base_temporal = f"{PREFIJO_BASE_TEMPORAL}{uuid4().hex[:8]}"
+
+
+def _validar_base_temporal(nombre: str) -> str:
+    """Impide que la suite escriba o elimine cualquier base que no sea de pruebas."""
+    if not nombre.startswith(PREFIJO_BASE_TEMPORAL):
+        raise RuntimeError(
+            "La suite de pruebas exige una base temporal con prefijo "
+            f"'{PREFIJO_BASE_TEMPORAL}'."
+        )
+    if nombre in BASES_PROTEGIDAS or nombre == _base_principal:
+        raise RuntimeError("La suite de pruebas no puede operar sobre la base principal.")
+    return nombre
+
+
+_validar_base_temporal(_base_temporal)
 
 
 def _url_postgres(base_de_datos: str) -> URL:
@@ -39,6 +58,7 @@ _admin = create_engine(
 )
 with _admin.connect() as conexion:
     conexion.execute(text(f'CREATE DATABASE "{_base_temporal}"'))
+_admin.dispose()
 
 DATABASE_URL = _url_postgres(_base_temporal).render_as_string(hide_password=False)
 os.environ["DATABASE_URL"] = DATABASE_URL
@@ -47,11 +67,16 @@ from app.db.database import Base  # noqa: E402
 from app import models  # noqa: E402, F401
 
 _aislado = create_engine(DATABASE_URL, pool_pre_ping=True)
+with _aislado.connect() as conexion:
+    nombre_actual = conexion.execute(text("SELECT current_database()")).scalar_one()
+    if nombre_actual != _validar_base_temporal(_base_temporal):
+        raise RuntimeError("La conexión de pruebas no apunta a la base temporal esperada.")
 Base.metadata.create_all(_aislado)
 _aislado.dispose()
 
 
 def _eliminar_base_temporal() -> None:
+    _validar_base_temporal(_base_temporal)
     motor = create_engine(
         _url_postgres("postgres"), isolation_level="AUTOCOMMIT", pool_pre_ping=True
     )
