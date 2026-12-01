@@ -92,9 +92,10 @@ if ($Mode -eq "cluster") {
 $existingNames = @(& docker ps -a --format '{{.Names}}' 2>$null)
 foreach ($cname in $containers) {
     if ($existingNames -contains $cname) {
-        $cState = & docker inspect $cname --format '{{.State.Status}}' 2>$null
-        $cProj = & docker inspect $cname --format '{{index .Config.Labels "com.docker.compose.project"}}' 2>$null
-        $cWd = & docker inspect $cname --format '{{index .Config.Labels "com.docker.compose.project.working_dir"}}' 2>$null
+        $cInfo = Get-DockerContainerInfo $cname
+        $cState = if ($null -ne $cInfo) { $cInfo.State } else { $null }
+        $cProj = if ($null -ne $cInfo -and $cInfo.Labels.ContainsKey("com.docker.compose.project")) { $cInfo.Labels["com.docker.compose.project"] } else { $null }
+        $cWd = if ($null -ne $cInfo -and $cInfo.Labels.ContainsKey("com.docker.compose.project.working_dir")) { $cInfo.Labels["com.docker.compose.project.working_dir"] } else { $null }
         $expectedWd = if ($cname.StartsWith("agrochaco-")) { Join-Path $script:ProjectRoot "hpc" } else { $script:ProjectRoot }
         if (-not [string]::IsNullOrWhiteSpace($cWd) -and $cWd -ne $expectedWd) {
             Write-Err "Conflicto de contenedor '$cname' (estado=$cState): pertenece a proyecto '$cProj' en '$cWd', no a '$expectedWd'."
@@ -121,7 +122,8 @@ foreach ($check in @(@($pgPort, "agrochaco_db"), @($bePort, "agrochaco_backend")
     } else {
         $owner = (& docker ps --filter "publish=$port" --format '{{.Names}}' 2>$null | Select-Object -First 1)
         if ($owner -eq $expected) {
-            $ownerWd = & docker inspect $owner --format '{{index .Config.Labels "com.docker.compose.project.working_dir"}}' 2>$null
+            $ownerInfo = Get-DockerContainerInfo $owner
+            $ownerWd = if ($null -ne $ownerInfo -and $ownerInfo.Labels.ContainsKey("com.docker.compose.project.working_dir")) { $ownerInfo.Labels["com.docker.compose.project.working_dir"] } else { $null }
             if ($ownerWd -eq $script:ProjectRoot) {
                 Write-Ok "Puerto TCP $port en uso por contenedor propio ($owner)."
             } else {

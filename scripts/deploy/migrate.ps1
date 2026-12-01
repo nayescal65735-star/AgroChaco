@@ -26,7 +26,8 @@ if ($envErrors -gt 0) { exit 1 }
 # 1. Verificar pertenencia del contenedor agrochaco_db
 $existing = @(& docker ps -a --format '{{.Names}}' 2>$null)
 if ($existing -contains "agrochaco_db") {
-    $dbWd = & docker inspect agrochaco_db --format '{{index .Config.Labels "com.docker.compose.project.working_dir"}}' 2>$null
+    $dbInfo = Get-DockerContainerInfo "agrochaco_db"
+    $dbWd = if ($null -ne $dbInfo -and $dbInfo.Labels.ContainsKey("com.docker.compose.project.working_dir")) { $dbInfo.Labels["com.docker.compose.project.working_dir"] } else { $null }
     if (-not [string]::IsNullOrWhiteSpace($dbWd) -and $dbWd -ne $script:ProjectRoot) {
         Write-Err "El contenedor 'agrochaco_db' pertenece a otro directorio ('$dbWd'), no a '$script:ProjectRoot'."
         exit 1

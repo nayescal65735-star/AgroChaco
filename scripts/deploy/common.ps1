@@ -41,6 +41,35 @@ function Import-DotEnv([string]$EnvPath = $script:DefaultEnvFile) {
     return $map
 }
 
+function Get-DockerContainerInfo([string]$Name) {
+    $raw = & docker inspect $Name 2>$null
+    if ($LASTEXITCODE -ne 0) { return $null }
+    $json = ($raw -join "`n")
+    if ([string]::IsNullOrWhiteSpace($json)) { return $null }
+    try {
+        $obj = $json | ConvertFrom-Json
+    } catch {
+        return $null
+    }
+    if ($null -eq $obj) { return $null }
+    if ($obj -is [array]) {
+        if ($obj.Count -eq 0) { return $null }
+        $obj = $obj[0]
+    }
+    $state = $null
+    if ($null -ne $obj.State -and $null -ne $obj.State.Status) { $state = $obj.State.Status }
+    $labels = @{}
+    if ($null -ne $obj.Config -and $null -ne $obj.Config.Labels) {
+        foreach ($prop in $obj.Config.Labels.PSObject.Properties) {
+            $labels[$prop.Name] = $prop.Value
+        }
+    }
+    return [pscustomobject]@{
+        State  = $state
+        Labels = $labels
+    }
+}
+
 function Invoke-ComposeMain([string[]]$ComposeArgs) {
     $baseArgs = @("compose", "-p", $script:MainProjectName)
     if (Test-Path -LiteralPath $script:DefaultEnvFile) {
