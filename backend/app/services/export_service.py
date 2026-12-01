@@ -149,6 +149,10 @@ class ExportService:
                     "tiempoSegundos": cls._serializar_valor(rend.tiempo_segundos),
                     "speedup": cls._serializar_valor(rend.speedup),
                     "eficiencia": cls._serializar_valor(rend.eficiencia),
+                    "referenciaSimulacionId": rend.referencia_simulacion_id,
+                    "referenciaTiempoSegundos": cls._serializar_valor(
+                        rend.referencia_tiempo_segundos
+                    ),
                     "repeticion": rend.repeticion,
                 }
             )
@@ -215,6 +219,8 @@ class ExportService:
                 "Modalidad_HPC",
                 "Tiempo_Segundos",
                 "Speedup",
+                "Referencia_Simulacion_ID",
+                "Referencia_Tiempo_Segundos",
             ]
         )
 
@@ -242,11 +248,19 @@ class ExportService:
             modalidad = ""
             tiempo = ""
             speedup = ""
+            referencia_simulacion_id = ""
+            referencia_tiempo = ""
             if sim.rendimientos:
                 principal = sim.rendimientos[-1]
                 modalidad = principal.modalidad
                 tiempo = str(principal.tiempo_segundos)
                 speedup = "" if principal.speedup is None else str(principal.speedup)
+                referencia_simulacion_id = principal.referencia_simulacion_id or ""
+                referencia_tiempo = (
+                    ""
+                    if principal.referencia_tiempo_segundos is None
+                    else str(principal.referencia_tiempo_segundos)
+                )
 
             writer.writerow(
                 [
@@ -267,6 +281,8 @@ class ExportService:
                     modalidad,
                     tiempo,
                     speedup,
+                    referencia_simulacion_id,
+                    referencia_tiempo,
                 ]
             )
 
@@ -308,6 +324,8 @@ class ExportService:
                 "Tiempo_Segundos",
                 "Speedup",
                 "Eficiencia",
+                "Referencia_Simulacion_ID",
+                "Referencia_Tiempo_Segundos",
                 "Repeticion",
             ]
         )
@@ -324,6 +342,10 @@ class ExportService:
                     str(r.tiempo_segundos),
                     "" if r.speedup is None else str(r.speedup),
                     "" if r.eficiencia is None else str(r.eficiencia),
+                    r.referencia_simulacion_id or "",
+                    ""
+                    if r.referencia_tiempo_segundos is None
+                    else str(r.referencia_tiempo_segundos),
                     r.repeticion,
                 ]
             )

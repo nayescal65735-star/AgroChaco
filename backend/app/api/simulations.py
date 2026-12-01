@@ -254,6 +254,14 @@ def _format_simulation_response(sim: Simulacion) -> dict[str, Any]:
             if ultimo_rendimiento.eficiencia is not None
             else None
         )
+        response_data["referenceSimulationId"] = (
+            ultimo_rendimiento.referencia_simulacion_id
+        )
+        response_data["referenceExecutionTimeSeconds"] = (
+            float(ultimo_rendimiento.referencia_tiempo_segundos)
+            if ultimo_rendimiento.referencia_tiempo_segundos is not None
+            else None
+        )
         response_data["executionResources"] = {
             "processes": int(ultimo_rendimiento.procesos),
             "threads": int(ultimo_rendimiento.hilos),

@@ -257,6 +257,11 @@ export function History() {
                       <span style={{ fontWeight: 700, color: 'var(--agri-green)' }}>
                         <SpeedupValue value={sim.speedup} />
                       </span>
+                      {sim.referenceSimulationId && (
+                        <div style={{ fontSize: '0.68rem', color: 'var(--text-muted)' }}>
+                          Ref: {sim.referenceSimulationId}
+                        </div>
+                      )}
                     </td>
                     <td>
                       <span style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>

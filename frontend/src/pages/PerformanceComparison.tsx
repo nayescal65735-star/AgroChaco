@@ -145,7 +145,7 @@ export function PerformanceComparison() {
         />
         <StatCard
           label="Speedup Máximo Registrado"
-          value={`${fastest.speedup.toFixed(4)}×`}
+          value={`${fastest.speedup.toFixed(4)}×${fastest.speedup < 1 ? ' (desaceleración)' : ''}`}
           subtext={`${fastest.motor} frente a T1`}
           icon={<TrendingUp size={24} />}
           variant="agri"

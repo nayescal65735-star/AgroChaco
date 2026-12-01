@@ -28,6 +28,9 @@ export function formatSpeedup(value: number | null | undefined): string {
   if (!isMeasuredSpeedup(value)) {
     return PERFORMANCE_UNAVAILABLE_MESSAGE;
   }
+  if (value < 1) {
+    return `${value.toFixed(2)}× (desaceleración)`;
+  }
   return `${value.toFixed(2)}×`;
 }
 
@@ -41,11 +44,14 @@ export function formatSpeedupCompact(value: number | null | undefined): string {
   if (Math.abs(value - 1) < 1e-9) {
     return `Línea base (${value.toFixed(2)}×)`;
   }
+  if (value < 1) {
+    return `${value.toFixed(2)}× desacelerado`;
+  }
   return `${value.toFixed(2)}x acelerado`;
 }
 
-export function normalizeEfficiencyPercent(value: number): number {
-  return value <= 1 ? value * 100 : value;
+export function efficiencyFractionToPercent(value: number): number {
+  return value * 100;
 }
 
 export function formatEfficiency(
@@ -58,5 +64,5 @@ export function formatEfficiency(
   if (!isMeasuredEfficiency(efficiency, speedup)) {
     return PERFORMANCE_UNAVAILABLE_MESSAGE;
   }
-  return `${normalizeEfficiencyPercent(efficiency).toFixed(1)}%`;
+  return `${efficiencyFractionToPercent(efficiency).toFixed(1)}%`;
 }

@@ -108,6 +108,8 @@ def _crear_simulacion_completa(session: Session, sim_id: str) -> Simulacion:
             "tiempo_segundos": Decimal("6.8500"),
             "speedup": Decimal("18.7500"),
             "eficiencia": Decimal("0.7812"),
+            "referencia_simulacion_id": "SIM-REF-SEQ",
+            "referencia_tiempo_segundos": Decimal("128.4375"),
             "repeticion": 1,
         },
     )
@@ -145,7 +147,12 @@ def test_exportar_simulacion_json(db_session):
     assert data["parametros"]["configuracion"]["zone"] == "yacuiba"
     assert data["resultados"]["deficitMaximo"] == 0.7250
     assert len(data["rendimiento"]) == 1
-    assert data["rendimiento"][0]["modalidad"] == "hibrido"
+    rendimiento = data["rendimiento"][0]
+    assert rendimiento["modalidad"] == "hibrido"
+    assert rendimiento["speedup"] == 18.75
+    assert rendimiento["eficiencia"] == 0.7812
+    assert rendimiento["referenciaSimulacionId"] == "SIM-REF-SEQ"
+    assert rendimiento["referenciaTiempoSegundos"] == 128.4375
     assert len(data["fuentesDatos"]) == 1
     assert data["fuentesDatos"][0]["formato"] == "csv"
     assert len(data["eventos"]) >= 2
@@ -248,12 +255,18 @@ def test_exportar_historial_csv(db_session):
 
     csv_content = ExportService.exportar_historial_csv([sim])
 
-    assert "ID_Simulacion,Nombre,Fuente_Datos" in csv_content
+    filas = list(csv.reader(io.StringIO(csv_content)))
+    assert filas[0][0] == "ID_Simulacion"
+    assert "Referencia_Simulacion_ID" in filas[0]
+    assert "Referencia_Tiempo_Segundos" in filas[0]
+    fila = filas[1]
     assert sim_id in csv_content
     assert "Yacuiba" in csv_content
     assert "chaco_01_criollo" in csv_content
     assert "0.3120" in csv_content
     assert "hibrido" in csv_content
+    assert "SIM-REF-SEQ" in fila
+    assert "128.4375" in fila
 
 
 def test_exportar_eventos_y_rendimientos_csv(db_session):
@@ -267,8 +280,10 @@ def test_exportar_eventos_y_rendimientos_csv(db_session):
 
     rend_csv = ExportService.exportar_rendimientos_csv(sim.rendimientos)
     assert "ID_Rendimiento,ID_Simulacion,Modalidad,Hilos,Procesos" in rend_csv
+    assert "Referencia_Simulacion_ID" in rend_csv
     assert "hibrido" in rend_csv
     assert "18.7500" in rend_csv
+    assert "SIM-REF-SEQ" in rend_csv
 
 
 def test_exportar_metricas_hpc_no_disponibles(db_session):
@@ -305,6 +320,8 @@ def test_exportar_metricas_hpc_no_disponibles(db_session):
             "tiempo_segundos": Decimal("0.0682"),
             "speedup": None,
             "eficiencia": None,
+            "referencia_simulacion_id": None,
+            "referencia_tiempo_segundos": None,
             "repeticion": 1,
         },
     )
@@ -314,12 +331,16 @@ def test_exportar_metricas_hpc_no_disponibles(db_session):
     data = ExportService.exportar_simulacion_json(sim)
     assert data["rendimiento"][0]["speedup"] is None
     assert data["rendimiento"][0]["eficiencia"] is None
+    assert data["rendimiento"][0]["referenciaSimulacionId"] is None
+    assert data["rendimiento"][0]["referenciaTiempoSegundos"] is None
     assert data["rendimiento"][0]["tiempoSegundos"] == 0.0682
 
     rend_csv = ExportService.exportar_rendimientos_csv(sim.rendimientos)
     filas = list(csv.reader(io.StringIO(rend_csv)))
     assert filas[1][7] == ""
     assert filas[1][8] == ""
+    assert filas[1][9] == ""
+    assert filas[1][10] == ""
     assert "0.0000" not in rend_csv
 
 
@@ -416,6 +437,8 @@ def test_endpoint_exportar_json_conserva_metricas_no_disponibles(db_session):
             "tiempo_segundos": Decimal("0.0682"),
             "speedup": None,
             "eficiencia": None,
+            "referencia_simulacion_id": None,
+            "referencia_tiempo_segundos": None,
             "repeticion": 1,
         },
     )
@@ -426,6 +449,7 @@ def test_endpoint_exportar_json_conserva_metricas_no_disponibles(db_session):
 
     assert data["rendimiento"][0]["speedup"] is None
     assert data["rendimiento"][0]["eficiencia"] is None
+    assert data["rendimiento"][0]["referenciaSimulacionId"] is None
     assert '"speedup": null' in contenido
     assert '"eficiencia": null' in contenido
     assert "0.0000" not in contenido

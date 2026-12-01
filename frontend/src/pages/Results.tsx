@@ -95,15 +95,18 @@ export function Results() {
       : 'Ejecución local'
     : undefined;
   const rendimientoTexto =
-    currentSim.speedup === undefined
+    currentSim.speedup === undefined || currentSim.efficiency === undefined
       ? 'Pendiente de ejecución'
-      : currentSim.efficiency === undefined
-        ? `Speedup: ${formatSpeedup(currentSim.speedup)} · eficiencia pendiente`
+      : currentSim.speedup === null || currentSim.efficiency === null
+        ? 'N/D: ejecución sin referencia secuencial comparable'
         : `Speedup: ${formatSpeedup(currentSim.speedup)} · Eficiencia: ${formatEfficiency(
             currentSim.efficiency,
             currentSim.speedup
           )}`;
-  const performanceSubtext = modoTexto ? `${rendimientoTexto} · ${modoTexto}` : rendimientoTexto;
+  const referenciaTexto = currentSim.referenceSimulationId
+    ? ` · Ref: ${currentSim.referenceSimulationId}`
+    : '';
+  const performanceSubtext = `${rendimientoTexto}${referenciaTexto}${modoTexto ? ` · ${modoTexto}` : ''}`;
 
   const handleExport = async (formato: 'json' | 'csv') => {
     if (exportandoRef.current || !currentSim) return;

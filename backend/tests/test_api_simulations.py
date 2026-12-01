@@ -653,23 +653,28 @@ class TestApiSimulationsPostgres(unittest.TestCase):
     # --------------------------------------------------------------------------
 
     def test_16_semantica_metricas_y_limites_campos(self):
-        """16. Verifica la correspondencia semántica rigurosa y el acotamiento en [0, 1]."""
+        """16. Verifica semántica biofísica y cálculo HPC automático para T1."""
         payload = self._sample_payload(name="Simulacion Metricas Semantica")
         created = create_simulation(payload, db=self.db)
         sim_id = created["id"]
 
         try:
-            # Simular salida con valores límite (ej. flotante ligeramente superior a 1 y déficit en mm grande)
             resultado_motor = {
                 "engine": "secuencial",
                 "archivo_detalle": f"results/simulations/{sim_id}.json",
                 "output_data": {
-                    "averageCWSI": 1.0005,      # Requiere clamping a 1.0 para chk_resultados_deficit_medio
-                    "waterDeficitMm": 385.40,    # NO debe entrar a deficit_medio
+                    "averageCWSI": 1.0005,
+                    "waterDeficitMm": 385.40,
                     "soilMoistureFinalPercent": 8.50,
                     "executionTimeSeconds": 0.2450,
-                    "speedup": 1.0,
-                    "efficiency": 100.0,         # Porcentaje -> normalizar a 1.0000
+                    # Speedup/eficiencia del motor se ignoran; backend calcula.
+                    "speedup": 99.0,
+                    "efficiency": 9900.0,
+                    "config": {"modelVersion": "test-1.0.0"},
+                    "executionEnvironment": {
+                        "mode": "local",
+                        "observed": {"hosts": ["test-host"], "nodeKind": "local-process"},
+                    },
                     "timelineData": [
                         {"day": 1, "cwsi": 0.15, "soilMoisture": 18.0},
                         {"day": 2, "cwsi": 0.98, "soilMoisture": 8.5},
@@ -684,25 +689,20 @@ class TestApiSimulationsPostgres(unittest.TestCase):
                 resultado_ejecucion=resultado_motor,
             )
 
-            # Consultar en PostgreSQL
             stmt_res = select(Resultado).where(Resultado.simulacion_id == sim_id)
             res_db = self.db.execute(stmt_res).scalar_one()
-
-            # 1. deficit_medio debe ser exactamente 1.0000 (clamp), nunca 385.40 mm
             self.assertEqual(res_db.deficit_medio, Decimal("1.0000"))
             self.assertNotEqual(res_db.deficit_medio, Decimal("385.40"))
-
-            # 2. deficit_maximo debe ser el pico de timelineData (0.9800)
             self.assertEqual(res_db.deficit_maximo, Decimal("0.9800"))
-
-            # 3. agua_final_media debe ser 8.50% y agua_minima 8.50%
             self.assertEqual(res_db.agua_final_media, Decimal("8.50"))
             self.assertEqual(res_db.agua_minima, Decimal("8.50"))
 
-            # 4. eficiencia en tabla rendimiento debe estar normalizada a 1.0000 (no 100.0)
             stmt_rend = select(Rendimiento).where(Rendimiento.simulacion_id == sim_id)
             rend_db = self.db.execute(stmt_rend).scalar_one()
+            self.assertEqual(rend_db.speedup, Decimal("1.0000"))
             self.assertEqual(rend_db.eficiencia, Decimal("1.0000"))
+            self.assertEqual(rend_db.referencia_simulacion_id, sim_id)
+            self.assertEqual(rend_db.referencia_tiempo_segundos, Decimal("0.245000000"))
 
         finally:
             delete_simulation(sim_id, db=self.db)
@@ -827,7 +827,7 @@ class TestApiSimulationsPostgres(unittest.TestCase):
                 perm_file.unlink(missing_ok=True)
 
     def test_20_metricas_no_disponibles_son_null_en_postgresql_y_fastapi(self):
-        """20. NULL (y cero) no se convierten en speedup/eficiencia medidos."""
+        """20. Sin referencia comparable, speedup/eficiencia quedan NULL (N/D)."""
         payload = self._sample_payload(name="Simulacion Metricas Null", engine="openmp", openmpThreads=4)
         created = create_simulation(payload, db=self.db)
         sim_id = created["id"]
@@ -838,22 +838,17 @@ class TestApiSimulationsPostgres(unittest.TestCase):
             "waterDeficitMm": 20.0,
             "yieldLossPercent": 10.0,
             "executionTimeSeconds": 0.0425,
-            "timelineData": [
-                {"cwsi": 0.1, "soilMoisture": 18.0},
-                {"cwsi": 0.2, "soilMoisture": 15.0},
-            ],
+            "config": {"modelVersion": "test-1.0.0"},
+            "executionEnvironment": {"mode": "local", "observed": {"hosts": ["host-a"]}},
+            "timelineData": [{"cwsi": 0.1, "soilMoisture": 18.0}],
         }
 
         try:
-            for velocidad, eficiencia in ((None, None), (0.0, 0.0)):
+            for velocidad, eficiencia in ((None, None), (0.0, 0.0), (5.0, 125.0)):
                 resultado_motor = {
                     "engine": "openmp",
                     "archivo_detalle": f"results/simulations/{sim_id}.json",
-                    "output_data": {
-                        **base_output,
-                        "speedup": velocidad,
-                        "efficiency": eficiencia,
-                    },
+                    "output_data": {**base_output, "speedup": velocidad, "efficiency": eficiencia},
                 }
                 MotorService.persistir_resultados_en_db(
                     db=self.db,
@@ -865,14 +860,15 @@ class TestApiSimulationsPostgres(unittest.TestCase):
             registros = self.db.execute(
                 select(Rendimiento).where(Rendimiento.simulacion_id == sim_id)
             ).scalars().all()
-            self.assertEqual(len(registros), 2)
+            self.assertEqual(len(registros), 3)
             self.assertTrue(all(r.speedup is None for r in registros))
             self.assertTrue(all(r.eficiencia is None for r in registros))
-            self.assertTrue(all(r.tiempo_segundos == Decimal("0.0425") for r in registros))
+            self.assertTrue(all(r.referencia_simulacion_id is None for r in registros))
 
             fetched = get_simulation(sim_id, db=self.db)
             self.assertIsNone(fetched["speedup"])
             self.assertIsNone(fetched["efficiency"])
+            self.assertIsNone(fetched.get("referenceSimulationId"))
             self.assertAlmostEqual(fetched["executionTimeSeconds"], 0.0425, places=4)
         finally:
             delete_simulation(sim_id, db=self.db)

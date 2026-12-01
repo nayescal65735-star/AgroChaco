@@ -1,19 +1,18 @@
-"""Módulo de semillas y datos de prueba para AgroChaco.
+"""MÃ³dulo de semillas y datos de prueba para AgroChaco.
 
-Genera datos de demostración coherentes con las 6 zonas chaqueñas del frontend:
+Genera datos de demostraciÃ³n coherentes con las 6 zonas chaqueÃ±as del frontend:
 - Yacuiba (Tarija)
 - Villa Montes (Tarija)
 - Charagua (Santa Cruz)
-- Macharetí (Chuquisaca)
-- Caraparí (Tarija)
+- MacharetÃ­ (Chuquisaca)
+- CaraparÃ­ (Tarija)
 - Boyuibe (Santa Cruz)
 
-Cubre los 4 motores HPC (secuencial, openmp, mpi, hibrido), parámetros biofísicos,
-resultados de estrés hídrico FAO-56, fuentes meteorológicas y eventos de ejecución.
-Diseñado para ser idempotente (se puede ejecutar múltiples veces sin duplicar).
+Cubre los 4 motores HPC (secuencial, openmp, mpi, hibrido), parÃ¡metros biofÃ­sicos,
+resultados de estrÃ©s hÃ­drico FAO-56, fuentes meteorolÃ³gicas y eventos de ejecuciÃ³n.
+DiseÃ±ado para ser idempotente (se puede ejecutar mÃºltiples veces sin duplicar).
 
-AVISO CIENTÍFICO: Estos registros son exclusivamente para pruebas técnicas
-y desarrollo de software. No representan calibraciones agronómicas experimentales de campo.
+AVISO: Registros técnicos/DEMO. Métricas HPC DEMO quedan en NULL sin referencia secuencial comparable verificada para no fabricar evidencia.
 """
 
 from decimal import Decimal
@@ -42,8 +41,8 @@ CHACO_SEEDS = [
     {
         "simulacion": {
             "id": "SIM-YACUIBA-001",
-            "nombre": "[DEMO] Sequía Moderada Maíz Criollo Yacuiba",
-            "fuente_datos": "Estación Meteorológica SENAMHI Yacuiba",
+            "nombre": "[DEMO] SequÃ­a Moderada MaÃ­z Criollo Yacuiba",
+            "fuente_datos": "EstaciÃ³n MeteorolÃ³gica SENAMHI Yacuiba",
             "escenario": "moderado_ssp245",
             "cantidad_escenarios": 10,
             "dias": 120,
@@ -83,8 +82,10 @@ CHACO_SEEDS = [
                 "procesos": 1,
                 "nodos": 1,
                 "tiempo_segundos": Decimal("128.4500"),
-                "speedup": Decimal("1.0000"),
-                "eficiencia": Decimal("1.0000"),
+                "speedup": None,
+                "eficiencia": None,
+                "referencia_simulacion_id": None,
+                "referencia_tiempo_segundos": None,
                 "repeticion": 1,
             },
             {
@@ -93,8 +94,10 @@ CHACO_SEEDS = [
                 "procesos": 4,
                 "nodos": 2,
                 "tiempo_segundos": Decimal("5.2100"),
-                "speedup": Decimal("24.6545"),
-                "eficiencia": Decimal("0.7705"),
+                "speedup": None,
+                "eficiencia": None,
+                "referencia_simulacion_id": None,
+                "referencia_tiempo_segundos": None,
                 "repeticion": 1,
             },
         ],
@@ -103,19 +106,19 @@ CHACO_SEEDS = [
             "formato": "csv",
             "hash_archivo": "a1b2c3d4e5f67890123456789abcdef0123456789abcdef0123456789abcdef0",
             "periodo": "2000-2023",
-            "descripcion": "Serie histórica validada de precipitación y ETP diaria",
+            "descripcion": "Serie histÃ³rica validada de precipitaciÃ³n y ETP diaria",
         },
         "eventos": [
-            ("INFO", "Inicio de inicialización de malla espacial 100x100 en 2 nodos."),
-            ("INFO", "Balance hídrico mono-capa completado para 120 días de cultivo."),
-            ("INFO", "Cálculo de penalización fenológica FAO-33 concluido sin alertas."),
+            ("INFO", "Inicio de inicializaciÃ³n de malla espacial 100x100 en 2 nodos."),
+            ("INFO", "Balance hÃ­drico mono-capa completado para 120 dÃ­as de cultivo."),
+            ("INFO", "CÃ¡lculo de penalizaciÃ³n fenolÃ³gica FAO-33 concluido sin alertas."),
         ],
     },
     {
         "simulacion": {
             "id": "SIM-VILLAMONTES-002",
-            "nombre": "[DEMO] Estrés Extremo Villa Montes Suelo Arenoso",
-            "fuente_datos": "Red Agroclimatológica INIAF Chaco",
+            "nombre": "[DEMO] EstrÃ©s Extremo Villa Montes Suelo Arenoso",
+            "fuente_datos": "Red AgroclimatolÃ³gica INIAF Chaco",
             "escenario": "extremo_ssp585",
             "cantidad_escenarios": 20,
             "dias": 140,
@@ -153,8 +156,10 @@ CHACO_SEEDS = [
                 "procesos": 1,
                 "nodos": 1,
                 "tiempo_segundos": Decimal("18.3200"),
-                "speedup": Decimal("11.8500"),
-                "eficiencia": Decimal("0.7406"),
+                "speedup": None,
+                "eficiencia": None,
+                "referencia_simulacion_id": None,
+                "referencia_tiempo_segundos": None,
                 "repeticion": 1,
             }
         ],
@@ -163,19 +168,19 @@ CHACO_SEEDS = [
             "formato": "json",
             "hash_archivo": "b2c3d4e5f6a17890123456789abcdef0123456789abcdef0123456789abcdef0",
             "periodo": "2024-2050",
-            "descripcion": "Proyección climática de alta resolución modelo regional",
+            "descripcion": "ProyecciÃ³n climÃ¡tica de alta resoluciÃ³n modelo regional",
         },
         "eventos": [
-            ("INFO", "Asignados 16 hilos OpenMP para simulación mono-nodo."),
-            ("WARNING", "Umbral crítico de estrés hídrico superado en etapa de floración R1."),
+            ("INFO", "Asignados 16 hilos OpenMP para simulaciÃ³n mono-nodo."),
+            ("WARNING", "Umbral crÃ­tico de estrÃ©s hÃ­drico superado en etapa de floraciÃ³n R1."),
             ("INFO", "Resultados consolidados y exportados correctamente."),
         ],
     },
     {
         "simulacion": {
             "id": "SIM-CHARAGUA-003",
-            "nombre": "[DEMO] Sequía Reciente 2023 Charagua Iyambae",
-            "fuente_datos": "Estación Charagua Autonomía Indígena",
+            "nombre": "[DEMO] SequÃ­a Reciente 2023 Charagua Iyambae",
+            "fuente_datos": "EstaciÃ³n Charagua AutonomÃ­a IndÃ­gena",
             "escenario": "sequia_recente_2023",
             "cantidad_escenarios": 5,
             "dias": 90,
@@ -214,8 +219,10 @@ CHACO_SEEDS = [
                 "procesos": 8,
                 "nodos": 4,
                 "tiempo_segundos": Decimal("9.4500"),
-                "speedup": Decimal("6.2000"),
-                "eficiencia": Decimal("0.7750"),
+                "speedup": None,
+                "eficiencia": None,
+                "referencia_simulacion_id": None,
+                "referencia_tiempo_segundos": None,
                 "repeticion": 1,
             }
         ],
@@ -224,19 +231,19 @@ CHACO_SEEDS = [
             "formato": "csv",
             "hash_archivo": "c3d4e5f6a1b27890123456789abcdef0123456789abcdef0123456789abcdef0",
             "periodo": "2023",
-            "descripcion": "Registro meteorológico de sequía histórica 2023",
+            "descripcion": "Registro meteorolÃ³gico de sequÃ­a histÃ³rica 2023",
         },
         "eventos": [
-            ("INFO", "Despliegue distribuido MPI en 4 nodos de cómputo."),
+            ("INFO", "Despliegue distribuido MPI en 4 nodos de cÃ³mputo."),
             ("INFO", "Intercambio de fronteras (halo exchange) verificado."),
-            ("INFO", "Simulación completada con éxito."),
+            ("INFO", "SimulaciÃ³n completada con Ã©xito."),
         ],
     },
     {
         "simulacion": {
             "id": "SIM-MACHARETI-004",
-            "nombre": "[DEMO] Simulación en Ejecución Macharetí",
-            "fuente_datos": "SENAMHI Macharetí Chuquisaca",
+            "nombre": "[DEMO] SimulaciÃ³n en EjecuciÃ³n MacharetÃ­",
+            "fuente_datos": "SENAMHI MacharetÃ­ Chuquisaca",
             "escenario": "moderado_ssp245",
             "cantidad_escenarios": 8,
             "dias": 100,
@@ -250,7 +257,7 @@ CHACO_SEEDS = [
             "umbral_hidrico": Decimal("51.50"),
             "configuracion_json": {
                 "zone": "machareti",
-                "zoneName": "Macharetí",
+                "zoneName": "MacharetÃ­",
                 "department": "Chuquisaca",
                 "soilType": "franco_arenoso",
                 "cornVariety": "pioneer_30f35",
@@ -268,18 +275,18 @@ CHACO_SEEDS = [
             "formato": "csv",
             "hash_archivo": "d4e5f6a1b2c37890123456789abcdef0123456789abcdef0123456789abcdef0",
             "periodo": "2021-2023",
-            "descripcion": "Datos agroclimáticos estación Macharetí",
+            "descripcion": "Datos agroclimÃ¡ticos estaciÃ³n MacharetÃ­",
         },
         "eventos": [
-            ("INFO", "Corrida iniciada y encolada en el clúster HPC."),
-            ("INFO", "Procesando día 45 de 100 (avance 45%)."),
+            ("INFO", "Corrida iniciada y encolada en el clÃºster HPC."),
+            ("INFO", "Procesando dÃ­a 45 de 100 (avance 45%)."),
         ],
     },
     {
         "simulacion": {
             "id": "SIM-CARAPARI-005",
-            "nombre": "[DEMO] Línea Base Caraparí Humedad Óptima",
-            "fuente_datos": "Estación Experimental San Alberto",
+            "nombre": "[DEMO] LÃ­nea Base CaraparÃ­ Humedad Ã“ptima",
+            "fuente_datos": "EstaciÃ³n Experimental San Alberto",
             "escenario": "historico",
             "cantidad_escenarios": 2,
             "dias": 110,
@@ -293,7 +300,7 @@ CHACO_SEEDS = [
             "umbral_hidrico": Decimal("65.00"),
             "configuracion_json": {
                 "zone": "carapari",
-                "zoneName": "Caraparí",
+                "zoneName": "CaraparÃ­",
                 "department": "Tarija",
                 "soilType": "franco",
                 "cornVariety": "chaco_01_criollo",
@@ -316,8 +323,10 @@ CHACO_SEEDS = [
                 "procesos": 1,
                 "nodos": 1,
                 "tiempo_segundos": Decimal("24.8000"),
-                "speedup": Decimal("1.0000"),
-                "eficiencia": Decimal("1.0000"),
+                "speedup": None,
+                "eficiencia": None,
+                "referencia_simulacion_id": None,
+                "referencia_tiempo_segundos": None,
                 "repeticion": 1,
             }
         ],
@@ -326,18 +335,18 @@ CHACO_SEEDS = [
             "formato": "csv",
             "hash_archivo": "e5f6a1b2c3d47890123456789abcdef0123456789abcdef0123456789abcdef0",
             "periodo": "2015-2023",
-            "descripcion": "Microclima subandino de alta pluviometría",
+            "descripcion": "Microclima subandino de alta pluviometrÃ­a",
         },
         "eventos": [
-            ("INFO", "Ejecución secuencial monohilo T1 finalizada con éxito."),
-            ("INFO", "No se detectaron eventos de estrés hídrico severo."),
+            ("INFO", "EjecuciÃ³n secuencial monohilo T1 finalizada con Ã©xito."),
+            ("INFO", "No se detectaron eventos de estrÃ©s hÃ­drico severo."),
         ],
     },
     {
         "simulacion": {
             "id": "SIM-BOYUIBE-006",
-            "nombre": "[DEMO] Corrida Pendiente Boyuibe Maíz Dekalb",
-            "fuente_datos": "Estación Boyuibe Frontera Cordillera",
+            "nombre": "[DEMO] Corrida Pendiente Boyuibe MaÃ­z Dekalb",
+            "fuente_datos": "EstaciÃ³n Boyuibe Frontera Cordillera",
             "escenario": "moderado_ssp245",
             "cantidad_escenarios": 12,
             "dias": 130,
@@ -367,10 +376,10 @@ CHACO_SEEDS = [
             "formato": "csv",
             "hash_archivo": "f6a1b2c3d4e57890123456789abcdef0123456789abcdef0123456789abcdef0",
             "periodo": "2018-2023",
-            "descripcion": "Datos de evaporación y temperatura media Boyuibe",
+            "descripcion": "Datos de evaporaciÃ³n y temperatura media Boyuibe",
         },
         "eventos": [
-            ("INFO", "Simulación registrada en cola de espera por operador."),
+            ("INFO", "SimulaciÃ³n registrada en cola de espera por operador."),
         ],
     },
 ]
@@ -395,12 +404,12 @@ def poblar_semillas(db: Session | None = None) -> int:
             if simulacion_existente is not None:
                 continue
 
-            # Crear simulación
+            # Crear simulaciÃ³n
             simulacion = Simulacion(**sim_data)
             db.add(simulacion)
             db.flush()
 
-            # Parámetro asociado
+            # ParÃ¡metro asociado
             param_data = seed["parametro"]
             parametro = Parametro(simulacion_id=sim_id, **param_data)
             db.add(parametro)
@@ -420,7 +429,7 @@ def poblar_semillas(db: Session | None = None) -> int:
             fuente = FuenteDatos(simulacion_id=sim_id, **fuente_data)
             db.add(fuente)
 
-            # Eventos de ejecución
+            # Eventos de ejecuciÃ³n
             for nivel, mensaje in seed["eventos"]:
                 evento = EventoEjecucion(
                     simulacion_id=sim_id,
@@ -444,7 +453,6 @@ def poblar_semillas(db: Session | None = None) -> int:
 
 
 if __name__ == "__main__":
-    print("[AGROCHACO] Inicializando población de semillas de prueba...")
+    print("[AGROCHACO] Inicializando poblaciÃ³n de semillas de prueba...")
     insertados = poblar_semillas()
     print(f"[OK] Proceso finalizado. Simulaciones nuevas insertadas: {insertados}.")
-

@@ -17,7 +17,10 @@ from app.db.database import Base
 
 
 class Rendimiento(Base):
-    """Métricas de aceleración (Speedup), eficiencia y tiempos de cómputo paralelo."""
+    """Métricas de aceleración (Speedup), eficiencia y tiempos de cómputo paralelo.
+
+    La eficiencia se persiste como fracción decimal (1.0 = 100%).
+    """
 
     __tablename__ = "rendimiento"
 
@@ -34,6 +37,12 @@ class Rendimiento(Base):
     tiempo_segundos = Column(Numeric(17, 9), nullable=False)
     speedup = Column(Numeric(10, 4), nullable=True)
     eficiencia = Column(Numeric(8, 4), nullable=True)
+    referencia_simulacion_id = Column(
+        String(36),
+        ForeignKey("simulaciones.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    referencia_tiempo_segundos = Column(Numeric(17, 9), nullable=True)
     repeticion = Column(
         Integer,
         nullable=False,
@@ -55,12 +64,25 @@ class Rendimiento(Base):
         ),
         CheckConstraint("speedup >= 0", name="chk_rendimiento_speedup"),
         CheckConstraint("eficiencia >= 0", name="chk_rendimiento_eficiencia"),
+        CheckConstraint(
+            "referencia_tiempo_segundos IS NULL OR referencia_tiempo_segundos > 0",
+            name="chk_rendimiento_referencia_tiempo",
+        ),
         CheckConstraint("repeticion >= 1", name="chk_rendimiento_repeticion"),
         Index("idx_rendimiento_simulacion_id", simulacion_id),
         Index("idx_rendimiento_modalidad", modalidad),
+        Index("idx_rendimiento_referencia_simulacion", referencia_simulacion_id),
     )
 
-    simulacion = relationship("Simulacion", back_populates="rendimientos")
+    simulacion = relationship(
+        "Simulacion",
+        foreign_keys=[simulacion_id],
+        back_populates="rendimientos",
+    )
+    referencia_simulacion = relationship(
+        "Simulacion",
+        foreign_keys=[referencia_simulacion_id],
+    )
 
     def __repr__(self) -> str:
         return (

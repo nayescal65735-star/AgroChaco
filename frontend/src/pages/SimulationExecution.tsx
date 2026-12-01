@@ -4,10 +4,7 @@ import { useSimulations } from '../context';
 import { Card } from '../components/common/Card';
 import { StatusBadge } from '../components/common/StatusBadge';
 import { EngineBadge } from '../components/common/EngineBadge';
-import {
-  EfficiencyValue,
-  SpeedupValue,
-} from '../components/common/PerformanceMetricValue';
+import { EfficiencyValue, SpeedupValue } from '../components/common/PerformanceMetricValue';
 import { mensajeErrorApi } from '../services/api';
 import {
   Terminal,
@@ -454,7 +451,9 @@ export function SimulationExecution() {
                 {runningSim.executionTimeSeconds !== undefined
                   ? ` en ${runningSim.executionTimeSeconds} segundos`
                   : ''}
-                . Resultados cargados desde el backend.
+                . Speedup: <SpeedupValue value={runningSim.speedup} compact /> · Eficiencia:{' '}
+                <EfficiencyValue efficiency={runningSim.efficiency} speedup={runningSim.speedup} />
+                {runningSim.referenceSimulationId ? ` · Ref: ${runningSim.referenceSimulationId}` : ''}.
               </span>
             </div>
             <button

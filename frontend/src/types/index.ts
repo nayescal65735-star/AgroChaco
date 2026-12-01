@@ -214,6 +214,8 @@ export interface SimulationResult {
   executionTimeSeconds?: number;
   speedup?: number | null;
   efficiency?: number | null;
+  referenceSimulationId?: string | null;
+  referenceExecutionTimeSeconds?: number | null;
   executionEnvironment?: ExecutionEnvironment;
   executionResources?: { processes: number; threads: number; nodes: number };
   averageCWSI?: number;

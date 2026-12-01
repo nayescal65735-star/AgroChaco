@@ -1,6 +1,8 @@
 #ifndef AGROCHACO_TYPES_HPP
 #define AGROCHACO_TYPES_HPP
 
+#include <agrochaco/model_version.hpp>
+
 #include <string>
 #include <vector>
 #include <optional>
@@ -121,6 +123,7 @@ struct GridConfig {
 
 // Configuración completa de la simulación recibida
 struct SimulationConfig {
+    std::string modelVersion{AGROCHACO_MODEL_VERSION};
     std::string id{"SIM-GC-DEFAULT"};
     std::string name{"Simulación AgroChaco"};
     std::string description{""};

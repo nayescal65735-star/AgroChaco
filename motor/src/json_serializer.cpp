@@ -119,6 +119,7 @@ std::string JsonSerializer::serializeConfig(const SimulationConfig& config) {
     ss << std::fixed << std::setprecision(12)
        << "{"
        << "\"id\": \"" << escapeJson(config.id) << "\","
+       << "\"modelVersion\": \"" << escapeJson(config.modelVersion) << "\","
        << "\"name\": \"" << escapeJson(config.name) << "\","
        << "\"description\": \"" << escapeJson(config.description) << "\","
        << "\"zone\": \"" << zoneToString(config.zone) << "\","
@@ -171,10 +172,12 @@ std::string JsonSerializer::serializeResult(const SimulationResult& result, bool
 
     ss << "{" << nl;
     ss << indent << "\"id\": \"" << escapeJson(result.id) << "\"," << nl;
+    ss << indent << "\"modelVersion\": \"" << escapeJson(result.config.modelVersion) << "\"," << nl;
 
     // Objeto config
     ss << indent << "\"config\": {" << nl;
     ss << indent2 << "\"id\": \"" << escapeJson(result.config.id) << "\"," << nl;
+    ss << indent2 << "\"modelVersion\": \"" << escapeJson(result.config.modelVersion) << "\"," << nl;
     ss << indent2 << "\"name\": \"" << escapeJson(result.config.name) << "\"," << nl;
     ss << indent2 << "\"description\": \"" << escapeJson(result.config.description) << "\"," << nl;
     ss << indent2 << "\"zone\": \"" << zoneToString(result.config.zone) << "\"," << nl;

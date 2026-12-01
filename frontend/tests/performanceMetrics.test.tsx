@@ -25,8 +25,11 @@ describe('métricas HPC no disponibles', () => {
   it('conserva mediciones reales de speedup y eficiencia', () => {
     expect(formatSpeedup(3.85)).toBe('3.85×');
     expect(formatSpeedup(1)).toBe('1.00×');
+    expect(formatSpeedup(0.82)).toBe('0.82× (desaceleración)');
     expect(formatEfficiency(0.9624, 3.85)).toBe('96.2%');
-    expect(formatEfficiency(100, 1)).toBe('100.0%');
+    expect(formatEfficiency(1, 1)).toBe('100.0%');
+    expect(formatEfficiency(1.008, 2.016)).toBe('100.8%');
+    expect(formatEfficiency(0.009, 0.5)).toBe('0.9%');
   });
 
   it('muestra el mensaje de no disponible en React cuando llegaron null', () => {
@@ -39,12 +42,13 @@ describe('métricas HPC no disponibles', () => {
     );
 
     const texto = container.textContent ?? '';
-    expect(texto).toContain(PERFORMANCE_UNAVAILABLE_MESSAGE);
     expect(texto).toContain('N/D');
-    expect(texto.split(PERFORMANCE_UNAVAILABLE_MESSAGE)).toHaveLength(2);
-    expect(
-      container.querySelector('span[title]')?.getAttribute('title')
-    ).toBe(PERFORMANCE_UNAVAILABLE_MESSAGE);
+    expect(texto).not.toContain(PERFORMANCE_UNAVAILABLE_MESSAGE);
+    const titles = Array.from(container.querySelectorAll('span[title]')).map(
+      (el) => el.getAttribute('title')
+    );
+    expect(titles).toContain('No disponible: falta una medición secuencial comparable');
+    expect(titles).toContain(PERFORMANCE_UNAVAILABLE_MESSAGE);
     expect(texto).not.toContain('0.00×');
   });
 

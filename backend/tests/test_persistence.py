@@ -266,7 +266,7 @@ def test_eliminar_simulacion(db_session):
 
 
 def test_rendimiento_acepta_metricas_hpc_null(db_session):
-    """Speedup y eficiencia sin medición pareada se persisten como NULL."""
+    """Speedup/eficiencia sin referencia comparable se persisten como NULL."""
     sim_id = f"SIM-{uuid4().hex[:12].upper()}"
 
     SimulationRepository.crear_simulacion_con_parametros(
@@ -300,19 +300,22 @@ def test_rendimiento_acepta_metricas_hpc_null(db_session):
     explicito = SimulationRepository.guardar_rendimiento(
         db_session,
         sim_id,
-        {**datos_base, "speedup": None, "eficiencia": None},
+        {
+            **datos_base,
+            "speedup": None,
+            "eficiencia": None,
+            "referencia_simulacion_id": None,
+            "referencia_tiempo_segundos": None,
+        },
     )
-    omitido = SimulationRepository.guardar_rendimiento(
-        db_session,
-        sim_id,
-        datos_base,
-    )
+    omitido = SimulationRepository.guardar_rendimiento(db_session, sim_id, datos_base)
 
     db_session.refresh(explicito)
     db_session.refresh(omitido)
 
     assert explicito.speedup is None
     assert explicito.eficiencia is None
+    assert explicito.referencia_simulacion_id is None
     assert omitido.speedup is None
     assert omitido.eficiencia is None
     assert explicito.tiempo_segundos == Decimal("0.0425")

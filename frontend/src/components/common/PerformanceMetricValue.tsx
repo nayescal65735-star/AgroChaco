@@ -1,4 +1,5 @@
 import {
+  PERFORMANCE_UNAVAILABLE_MESSAGE,
   formatEfficiency,
   formatSpeedup,
   formatSpeedupCompact,
@@ -17,7 +18,9 @@ export function SpeedupValue({ value, compact = false }: SpeedupValueProps) {
       </span>
     );
   }
-
+  if (value === undefined) {
+    return <span title="Pendiente de ejecución">Pendiente</span>;
+  }
   return <>{compact ? formatSpeedupCompact(value) : formatSpeedup(value)}</>;
 }
 
@@ -30,5 +33,15 @@ export function EfficiencyValue({
   efficiency,
   speedup,
 }: EfficiencyValueProps) {
+  if (efficiency === undefined || speedup === undefined) {
+    return <span title="Pendiente de ejecución">Pendiente</span>;
+  }
+  if (efficiency === null || speedup === null) {
+    return (
+      <span title={PERFORMANCE_UNAVAILABLE_MESSAGE}>
+        N/D
+      </span>
+    );
+  }
   return <>{formatEfficiency(efficiency, speedup)}</>;
 }
