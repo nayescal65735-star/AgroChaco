@@ -83,6 +83,12 @@ class Simulacion(Base):
     )
 
     usuario = relationship("Usuario", back_populates="simulaciones")
+    escenario_catalogo = relationship(
+        "EscenarioSequia",
+        primaryjoin="foreign(Simulacion.escenario) == EscenarioSequia.id",
+        viewonly=True,
+        uselist=False,
+    )
 
     # Relaciones con eliminación en cascada (ON DELETE CASCADE)
     parametro = relationship(

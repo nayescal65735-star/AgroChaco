@@ -22,6 +22,8 @@ export interface GranChacoZone {
   currentRisk: 'bajo' | 'moderado' | 'severo' | 'critico';
   activeHectares: number;
   averageTempC: number;
+  description?: string;
+  isActive?: boolean;
 }
 
 export type SoilType = 'franco_arenoso' | 'franco_arcilloso' | 'arenoso' | 'franco';
@@ -32,6 +34,9 @@ export interface SoilInfo {
   fieldCapacity: number; // Capacidad de campo (%)
   wiltingPoint: number;  // Punto de marchitez permanente (%)
   availableWaterMmPerM: number;
+  waterThreshold?: number;
+  description?: string;
+  isActive?: boolean;
 }
 
 export type CornVarietyId = 'chaco_01_criollo' | 'dekalb_7088' | 'iniaf_h1' | 'pioneer_30f35';
@@ -43,6 +48,19 @@ export interface CornVariety {
   potentialYieldTnHa: number;
   droughtResistance: 'Media' | 'Alta' | 'Muy Alta';
   criticalStage: string;
+  description?: string;
+  isActive?: boolean;
+}
+
+export interface DroughtScenarioCatalogItem {
+  id: DroughtScenario;
+  label: string;
+  description: string;
+  tempModifierC: number;
+  rainMultiplier: number;
+  et0Multiplier: number;
+  day60ForcedRainMm?: number | null;
+  isActive?: boolean;
 }
 
 export type SimulationEngine = 'secuencial' | 'openmp' | 'mpi' | 'hibrido';

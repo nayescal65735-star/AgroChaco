@@ -11,6 +11,10 @@ import type {
   SimulationJob,
   ExecuteSimulationResponse,
   ExecutionEnvironment,
+  GranChacoZone,
+  SoilInfo,
+  CornVariety,
+  DroughtScenarioCatalogItem,
 } from '../types';
 
 export const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8001';
@@ -113,6 +117,58 @@ export const authService = {
   async me() {
     const response = await apiClient.get<import('../types').User>(
       '/api/auth/me'
+    );
+    return response.data;
+  },
+};
+
+export interface ZonesCatalogResponse {
+  total: number;
+  departments: string[];
+  zones: GranChacoZone[];
+}
+
+export interface SoilsCatalogResponse {
+  total: number;
+  soils: SoilInfo[];
+}
+
+export interface VarietiesCatalogResponse {
+  total: number;
+  varieties: CornVariety[];
+}
+
+export interface ScenariosCatalogResponse {
+  total: number;
+  scenarios: DroughtScenarioCatalogItem[];
+}
+
+export const catalogService = {
+  async getZones(department?: string): Promise<ZonesCatalogResponse> {
+    const response = await apiClient.get<ZonesCatalogResponse>(
+      '/api/catalogs/zones',
+      department ? { params: { department } } : undefined
+    );
+    return response.data;
+  },
+
+  async getSoils(): Promise<SoilsCatalogResponse> {
+    const response = await apiClient.get<SoilsCatalogResponse>(
+      '/api/catalogs/soils'
+    );
+    return response.data;
+  },
+
+  async getVarieties(): Promise<VarietiesCatalogResponse> {
+    const response = await apiClient.get<VarietiesCatalogResponse>(
+      '/api/catalogs/varieties'
+    );
+    return response.data;
+  },
+
+  async getScenarios(): Promise<ScenariosCatalogResponse> {
+    const response = await apiClient.get<ScenariosCatalogResponse>(
+      '/api/catalogs/scenarios'
     );
     return response.data;
   },

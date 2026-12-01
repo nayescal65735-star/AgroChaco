@@ -65,6 +65,7 @@ os.environ["DATABASE_URL"] = DATABASE_URL
 
 from app.db.database import Base  # noqa: E402
 from app import models  # noqa: E402, F401
+from app.db.seed_catalogs import seed_catalogs  # noqa: E402
 from app.models.usuario import Usuario  # noqa: E402
 from sqlalchemy.orm import Session  # noqa: E402
 
@@ -93,6 +94,7 @@ with Session(_aislado) as sesion_inicial:
         )
     )
     sesion_inicial.commit()
+    seed_catalogs(sesion_inicial)
 _aislado.dispose()
 
 

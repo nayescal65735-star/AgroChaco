@@ -1,21 +1,17 @@
-import { useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useSimulations } from '../context';
-import {
-  GRAN_CHACO_ZONES,
-  SOIL_INFOS,
-  CORN_VARIETIES,
-  DROUGHT_SCENARIOS,
-  ajustarHumedadInicial,
-  humedadDentroDeLimites,
-  limitesHumedadInicial,
-} from '../services/mockData';
+import { catalogService, mensajeErrorApi } from '../services/api';
 import type {
+  GranChacoZone,
   GranChacoZoneId,
+  SoilInfo,
   SoilType,
+  CornVariety,
   CornVarietyId,
   SimulationEngine,
   DroughtScenario,
+  DroughtScenarioCatalogItem,
 } from '../types';
 import { Card } from '../components/common/Card';
 import {
@@ -26,25 +22,60 @@ import {
   Sprout,
   Play,
   Grid,
+  AlertCircle,
+  Loader2,
+  RefreshCw,
 } from 'lucide-react';
+
+function limitesDeSuelo(suelo: SoilInfo) {
+  const min = suelo.wiltingPoint;
+  const max = suelo.fieldCapacity;
+  return {
+    min,
+    max,
+    default: Number(((min + max) / 2).toFixed(2)),
+  };
+}
+
+function humedadEnSuelo(suelo: SoilInfo, valor: number): boolean {
+  if (!Number.isFinite(valor)) return false;
+  return valor >= suelo.wiltingPoint && valor <= suelo.fieldCapacity;
+}
+
+function ajustarHumedadDeSuelo(suelo: SoilInfo, valor: number): number {
+  const { min, max, default: def } = limitesDeSuelo(suelo);
+  if (!Number.isFinite(valor)) return def;
+  return Math.min(max, Math.max(min, Number(valor.toFixed(2))));
+}
 
 export function NewSimulation() {
   const { createSimulation } = useSimulations();
   const navigate = useNavigate();
+  const isMountedRef = useRef(true);
+
+  const [catalogLoading, setCatalogLoading] = useState(true);
+  const [catalogError, setCatalogError] = useState<string | null>(null);
+  const [departments, setDepartments] = useState<string[]>([]);
+  const [zones, setZones] = useState<GranChacoZone[]>([]);
+  const [soils, setSoils] = useState<SoilInfo[]>([]);
+  const [varieties, setVarieties] = useState<CornVariety[]>([]);
+  const [scenarios, setScenarios] = useState<DroughtScenarioCatalogItem[]>([]);
+  const [zonesLoading, setZonesLoading] = useState(false);
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
 
   // Form states
   const [name, setName] = useState('Simulación Sequía Gran Chaco 2026');
-  const [zone, setZone] = useState<GranChacoZoneId>('villamontes');
-  const [soilType, setSoilType] = useState<SoilType>('franco_arenoso');
-  const [cornVariety, setCornVariety] = useState<CornVarietyId>('chaco_01_criollo');
+  const [department, setDepartment] = useState<string>('');
+  const [zone, setZone] = useState<GranChacoZoneId | ''>('');
+  const [soilType, setSoilType] = useState<SoilType | ''>('');
+  const [cornVariety, setCornVariety] = useState<CornVarietyId | ''>('');
   const [plantingDate, setPlantingDate] = useState('2026-11-15');
   const [simulationDays, setSimulationDays] = useState(120);
   const [initialMoisture, setInitialMoisture] = useState(16.0);
-  const [droughtScenario, setDroughtScenario] = useState<DroughtScenario>('extremo_ssp585');
-  
+  const [droughtScenario, setDroughtScenario] = useState<DroughtScenario | ''>('');
+
   // Grid config
   const [gridRows, setGridRows] = useState(200);
   const [gridCols, setGridCols] = useState(200);
@@ -56,9 +87,139 @@ export function NewSimulation() {
   const [mpiProcesses, setMpiProcesses] = useState(3);
   const [nodesCount, setNodesCount] = useState(3);
 
-  const selectedZone = GRAN_CHACO_ZONES.find((z) => z.id === zone)!;
-  const selectedSoil = SOIL_INFOS.find((s) => s.id === soilType)!;
-  const limitesHumedad = limitesHumedadInicial(soilType);
+  const loadCatalogs = useCallback(async () => {
+    setCatalogLoading(true);
+    setCatalogError(null);
+    try {
+      const [zonesRes, soilsRes, varietiesRes, scenariosRes] = await Promise.all([
+        catalogService.getZones(),
+        catalogService.getSoils(),
+        catalogService.getVarieties(),
+        catalogService.getScenarios(),
+      ]);
+
+      if (!isMountedRef.current) return;
+
+      const loadedZones = zonesRes.zones ?? [];
+      const loadedDepartments =
+        zonesRes.departments && zonesRes.departments.length > 0
+          ? zonesRes.departments
+          : Array.from(new Set(loadedZones.map((z) => z.department)));
+      const loadedSoils = soilsRes.soils ?? [];
+      const loadedVarieties = varietiesRes.varieties ?? [];
+      const loadedScenarios = scenariosRes.scenarios ?? [];
+
+      setZones(loadedZones);
+      setDepartments(loadedDepartments);
+      setSoils(loadedSoils);
+      setVarieties(loadedVarieties);
+      setScenarios(loadedScenarios);
+
+      const defaultZone =
+        loadedZones.find((z) => z.id === 'villamontes') ?? loadedZones[0];
+      if (defaultZone) {
+        setDepartment(defaultZone.department);
+        setZone(defaultZone.id);
+      } else {
+        setDepartment(loadedDepartments[0] ?? '');
+        setZone('');
+      }
+
+      const defaultSoil =
+        loadedSoils.find((s) => s.id === 'franco_arenoso') ?? loadedSoils[0];
+      if (defaultSoil) {
+        setSoilType(defaultSoil.id);
+        setInitialMoisture(ajustarHumedadDeSuelo(defaultSoil, 16.0));
+      } else {
+        setSoilType('');
+      }
+
+      const defaultVariety =
+        loadedVarieties.find((v) => v.id === 'chaco_01_criollo') ?? loadedVarieties[0];
+      setCornVariety(defaultVariety ? defaultVariety.id : '');
+
+      const defaultScenario =
+        loadedScenarios.find((s) => s.id === 'extremo_ssp585') ?? loadedScenarios[0];
+      setDroughtScenario(defaultScenario ? defaultScenario.id : '');
+    } catch (error) {
+      if (!isMountedRef.current) return;
+      setCatalogError(
+        mensajeErrorApi(
+          error,
+          'No se pudieron cargar los catálogos agrícolas desde PostgreSQL.'
+        )
+      );
+    } finally {
+      if (isMountedRef.current) {
+        setCatalogLoading(false);
+      }
+    }
+  }, []);
+
+  useEffect(() => {
+    isMountedRef.current = true;
+    void loadCatalogs();
+    return () => {
+      isMountedRef.current = false;
+    };
+  }, [loadCatalogs]);
+
+  const zonesForDepartment = useMemo(
+    () =>
+      department
+        ? zones.filter((z) => z.department === department)
+        : zones,
+    [zones, department]
+  );
+
+  const selectedZone = useMemo(
+    () => zonesForDepartment.find((z) => z.id === zone) ?? zonesForDepartment[0],
+    [zonesForDepartment, zone]
+  );
+
+  const selectedSoil = useMemo(
+    () => soils.find((s) => s.id === soilType) ?? soils[0],
+    [soils, soilType]
+  );
+
+  const limitesHumedad = useMemo(
+    () => (selectedSoil ? limitesDeSuelo(selectedSoil) : { min: 0, max: 100, default: 16 }),
+    [selectedSoil]
+  );
+
+  const handleDepartmentChange = async (nuevoDepartamento: string) => {
+    setDepartment(nuevoDepartamento);
+    setSubmitError(null);
+    setZonesLoading(true);
+    try {
+      const resp = await catalogService.getZones(nuevoDepartamento);
+      if (!isMountedRef.current) return;
+      const filtradas = (resp.zones ?? []).filter(
+        (z) => z.department === nuevoDepartamento
+      );
+      if (filtradas.length > 0) {
+        setZones((prev) => {
+          const otras = prev.filter((z) => z.department !== nuevoDepartamento);
+          return [...otras, ...filtradas];
+        });
+        setZone(filtradas[0].id);
+      } else {
+        setZone('');
+      }
+    } catch (error) {
+      if (!isMountedRef.current) return;
+      setSubmitError(
+        mensajeErrorApi(
+          error,
+          'No se pudieron consultar las zonas geográficas del departamento.'
+        )
+      );
+    } finally {
+      if (isMountedRef.current) {
+        setZonesLoading(false);
+      }
+    }
+  };
 
   // Heuristic local estimate; not a measured benchmark
   const totalCells = gridRows * gridCols;
@@ -84,12 +245,25 @@ export function NewSimulation() {
 
   const est = calculateEstimate();
 
+  const catalogsEmpty =
+    !catalogLoading &&
+    !catalogError &&
+    (zones.length === 0 ||
+      soils.length === 0 ||
+      varieties.length === 0 ||
+      scenarios.length === 0);
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    if (isSubmitting) return;
+    if (isSubmitting || catalogLoading || catalogError || catalogsEmpty) return;
 
-    if (!humedadDentroDeLimites(soilType, initialMoisture)) {
+    if (!selectedZone || !selectedSoil || !cornVariety || !droughtScenario) {
+      setSubmitError('Seleccione valores válidos en todos los catálogos activos.');
+      return;
+    }
+
+    if (!humedadEnSuelo(selectedSoil, initialMoisture)) {
       setSubmitError(
         `La humedad inicial debe estar entre ${limitesHumedad.min}% y ${limitesHumedad.max}% para ${selectedSoil.label}.`
       );
@@ -102,10 +276,10 @@ export function NewSimulation() {
     try {
       const simulationId = await createSimulation({
         name,
-        zone,
+        zone: selectedZone.id,
         zoneName: selectedZone.name,
         department: selectedZone.department,
-        soilType,
+        soilType: selectedSoil.id,
         cornVariety,
         plantingDate,
         simulationDays,
@@ -138,12 +312,118 @@ export function NewSimulation() {
       console.error('Error al crear la simulación:', error);
 
       setSubmitError(
-        'No se pudo crear la simulación. Compruebe la conexión con el backend.'
+        mensajeErrorApi(
+          error,
+          'No se pudo crear la simulación. Compruebe la conexión con el backend.'
+        )
       );
     } finally {
       setIsSubmitting(false);
     }
   };
+
+  if (catalogLoading) {
+    return (
+      <div>
+        <div className="page-header">
+          <div>
+            <h1 className="page-title">Configuración de Nueva Simulación HPC</h1>
+            <p className="page-description">
+              Cargando catálogos agrícolas y geográficos desde FastAPI y PostgreSQL...
+            </p>
+          </div>
+        </div>
+        <Card title="Catálogos Agrícolas">
+          <div
+            role="status"
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '0.75rem',
+              padding: '1.25rem 0',
+              color: 'var(--text-secondary)',
+            }}
+          >
+            <Loader2 size={20} className="animate-spin" />
+            <span>Consultando zonas, tipos de suelo, variedades y escenarios en PostgreSQL...</span>
+          </div>
+        </Card>
+      </div>
+    );
+  }
+
+  if (catalogError) {
+    return (
+      <div>
+        <div className="page-header">
+          <div>
+            <h1 className="page-title">Configuración de Nueva Simulación HPC</h1>
+          </div>
+        </div>
+        <Card title="Error al cargar catálogos">
+          <div
+            role="alert"
+            style={{
+              display: 'flex',
+              alignItems: 'flex-start',
+              gap: '0.75rem',
+              padding: '1rem',
+              borderRadius: 'var(--radius-md)',
+              background: '#fef2f2',
+              border: '1px solid #fecaca',
+              color: 'var(--status-danger)',
+              marginBottom: '1rem',
+            }}
+          >
+            <AlertCircle size={18} style={{ flexShrink: 0, marginTop: '2px' }} />
+            <span>{catalogError}</span>
+          </div>
+          <button
+            type="button"
+            className="btn btn-primary"
+            onClick={() => void loadCatalogs()}
+          >
+            <RefreshCw size={16} />
+            <span>Reintentar carga de catálogos</span>
+          </button>
+        </Card>
+      </div>
+    );
+  }
+
+  if (catalogsEmpty) {
+    return (
+      <div>
+        <div className="page-header">
+          <div>
+            <h1 className="page-title">Configuración de Nueva Simulación HPC</h1>
+          </div>
+        </div>
+        <Card title="Catálogos no disponibles">
+          <div
+            role="status"
+            style={{
+              padding: '1rem',
+              borderRadius: 'var(--radius-md)',
+              background: 'var(--bg-main)',
+              color: 'var(--text-secondary)',
+              marginBottom: '1rem',
+            }}
+          >
+            No hay catálogos agrícolas activos registrados en PostgreSQL para configurar una simulación.
+          </div>
+          <button
+            type="button"
+            className="btn btn-outline"
+            onClick={() => void loadCatalogs()}
+          >
+            <RefreshCw size={16} />
+            <span>Actualizar catálogos</span>
+          </button>
+        </Card>
+      </div>
+    );
+  }
 
   return (
     <div>
@@ -174,7 +454,7 @@ export function NewSimulation() {
                 <span>1. Parámetros del Cultivo y Suelo Chaqueño</span>
               </div>
             }
-            subtitle="Condiciones edafológicas y fenológicas de Zea mays en el Chaco boliviano"
+            subtitle="Catálogos activos consultados desde PostgreSQL para Zea mays en el Chaco boliviano"
           >
             <div className="form-group">
               <label className="form-label" htmlFor="sim-name">Nombre de la Corrida Experimental</label>
@@ -190,60 +470,89 @@ export function NewSimulation() {
 
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
               <div className="form-group">
+                <label className="form-label" htmlFor="sim-department">Departamento</label>
+                <select
+                  id="sim-department"
+                  className="form-select"
+                  value={department}
+                  onChange={(e) => void handleDepartmentChange(e.target.value)}
+                >
+                  {departments.map((dept) => (
+                    <option key={dept} value={dept}>
+                      {dept}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="form-group">
                 <label className="form-label" htmlFor="sim-zone">Zona Geográfica (Municipio)</label>
                 <select
                   id="sim-zone"
                   className="form-select"
-                  value={zone}
+                  value={selectedZone?.id ?? ''}
+                  disabled={zonesLoading || zonesForDepartment.length === 0}
                   onChange={(e) => setZone(e.target.value as GranChacoZoneId)}
                 >
-                  {GRAN_CHACO_ZONES.map((z) => (
-                    <option key={z.id} value={z.id}>
-                      {z.name} ({z.department}) - Riesgo ref. {z.currentRisk}
-                    </option>
-                  ))}
+                  {zonesForDepartment.length === 0 ? (
+                    <option value="">Sin zonas activas en el departamento</option>
+                  ) : (
+                    zonesForDepartment.map((z) => (
+                      <option key={z.id} value={z.id}>
+                        {z.name} ({z.department}) - Riesgo ref. {z.currentRisk}
+                      </option>
+                    ))
+                  )}
                 </select>
-                <span className="form-hint">
-                  Coordenadas, lluvia anual, temperatura base y riesgo son parámetros referenciales del catálogo local.
-                </span>
               </div>
+            </div>
+            <span className="form-hint" style={{ display: 'block', marginBottom: '0.75rem' }}>
+              Coordenadas, lluvia anual, temperatura base y riesgo son parámetros referenciales almacenados en PostgreSQL.
+            </span>
 
-              <div className="form-group">
-                <label className="form-label" htmlFor="sim-soil">Tipo de Suelo</label>
-                <select
-                  id="sim-soil"
-                  className="form-select"
-                  value={soilType}
-                  onChange={(e) => {
-                    const nuevoSuelo = e.target.value as SoilType;
-                    setSoilType(nuevoSuelo);
+            <div className="form-group">
+              <label className="form-label" htmlFor="sim-soil">Tipo de Suelo</label>
+              <select
+                id="sim-soil"
+                className="form-select"
+                value={selectedSoil?.id ?? ''}
+                onChange={(e) => {
+                  const nuevoId = e.target.value as SoilType;
+                  const nuevoSuelo = soils.find((s) => s.id === nuevoId);
+                  setSoilType(nuevoId);
+                  if (nuevoSuelo) {
                     setInitialMoisture(
-                      ajustarHumedadInicial(nuevoSuelo, initialMoisture)
+                      ajustarHumedadDeSuelo(nuevoSuelo, initialMoisture)
                     );
-                  }}
-                >
-                  {SOIL_INFOS.map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {s.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
+                  }
+                }}
+              >
+                {soils.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.label}
+                  </option>
+                ))}
+              </select>
+              <span className="form-hint">
+                Los tipos de suelo están disponibles de forma independiente para cualquier zona del Gran Chaco.
+              </span>
             </div>
 
             {/* Dynamic Soil detail banner */}
-            <div
-              style={{
-                padding: '0.75rem',
-                borderRadius: 'var(--radius-md)',
-                background: 'var(--bg-main)',
-                fontSize: '0.8rem',
-                color: 'var(--text-secondary)',
-                marginBottom: '1rem',
-              }}
-            >
-              <strong>Propiedades hídricas del suelo:</strong> Capacidad de Campo: {selectedSoil.fieldCapacity}% • Punto de Marchitez: {selectedSoil.wiltingPoint}% • Agua Útil: {selectedSoil.availableWaterMmPerM} mm/m.
-            </div>
+            {selectedSoil && (
+              <div
+                style={{
+                  padding: '0.75rem',
+                  borderRadius: 'var(--radius-md)',
+                  background: 'var(--bg-main)',
+                  fontSize: '0.8rem',
+                  color: 'var(--text-secondary)',
+                  marginBottom: '1rem',
+                }}
+              >
+                <strong>Propiedades hídricas del suelo:</strong> Capacidad de Campo: {selectedSoil.fieldCapacity}% • Punto de Marchitez: {selectedSoil.wiltingPoint}% • Agua Útil: {selectedSoil.availableWaterMmPerM} mm/m.
+              </div>
+            )}
 
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
               <div className="form-group">
@@ -254,14 +563,14 @@ export function NewSimulation() {
                   value={cornVariety}
                   onChange={(e) => setCornVariety(e.target.value as CornVarietyId)}
                 >
-                  {CORN_VARIETIES.map((v) => (
+                  {varieties.map((v) => (
                     <option key={v.id} value={v.id}>
                       {v.name} ({v.cycleDays} días, rinde {v.potentialYieldTnHa} tn/ha)
                     </option>
                   ))}
                 </select>
                 <span className="form-hint">
-                  Define duración de ciclo y rendimiento potencial; la rusticidad varietal es informativa.
+                  Define duración de ciclo y rendimiento potencial; disponible para cualquier zona sin restricción exclusiva.
                 </span>
               </div>
 
@@ -330,7 +639,7 @@ export function NewSimulation() {
                 value={droughtScenario}
                 onChange={(e) => setDroughtScenario(e.target.value as DroughtScenario)}
               >
-                {DROUGHT_SCENARIOS.map((scenario) => (
+                {scenarios.map((scenario) => (
                   <option key={scenario.id} value={scenario.id}>
                     {scenario.label}
                   </option>

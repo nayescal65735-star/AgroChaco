@@ -1,8 +1,8 @@
 # Fase 38F.2: Registro de Usuarios y Aislamiento Multiusuario
 
-**Proyecto:** AgroChaco  
-**Rama:** `audit/integracion-final`  
-**Fecha:** 2026-12-01  
+**Proyecto:** AgroChaco
+**Rama:** `audit/integracion-final`
+**Fecha:** 2026-12-01
 
 ---
 
@@ -20,8 +20,8 @@
 ## 2. Historias de usuario y criterios de aceptación
 
 ### HU-01: Registro de nueva cuenta de investigador
-**Como** investigador nuevo de AgroChaco,  
-**quiero** crear una cuenta con mi nombre, correo y contraseña desde la pantalla de inicio de sesión,  
+**Como** investigador nuevo de AgroChaco,
+**quiero** crear una cuenta con mi nombre, correo y contraseña desde la pantalla de inicio de sesión,
 **para** acceder a un espacio privado propio donde gestionar mis simulaciones.
 
 **Criterios de aceptación (5):**
@@ -32,8 +32,8 @@
 5. Tras el registro exitoso se redirige a `/login` con mensaje de confirmación, y al iniciar sesión el usuario ve el Dashboard en cero, historial vacío, sin ejecuciones activas ni resultados propios, pero con los catálogos del Gran Chaco y benchmarks experimentales disponibles.
 
 ### HU-02: Aislamiento de simulaciones, trabajos, exportaciones y métricas HPC
-**Como** usuario autenticado A,  
-**quiero** que ningún otro usuario B pueda ver, ejecutar, cancelar, exportar ni usar como referencia mis simulaciones,  
+**Como** usuario autenticado A,
+**quiero** que ningún otro usuario B pueda ver, ejecutar, cancelar, exportar ni usar como referencia mis simulaciones,
 **para** proteger la confidencialidad e integridad científica de mis experimentos.
 
 **Criterios de aceptación (5):**
@@ -44,8 +44,8 @@
 5. `MotorService._buscar_referencia_secuencial` filtra `Simulacion.usuario_id == simulacion_actual.usuario_id`, garantizando que usuario B nunca calcule `speedup` ni `eficiencia` usando simulaciones privadas de usuario A, mientras el worker continúa procesando trabajos sin requerir token JWT.
 
 ### HU-03: Migración segura de bases nuevas y existentes con datos históricos
-**Como** administrador de despliegue de AgroChaco,  
-**quiero** agregar la propiedad `usuario_id` a `simulaciones` sin perder registros ni crear propietarios ficticios,  
+**Como** administrador de despliegue de AgroChaco,
+**quiero** agregar la propiedad `usuario_id` a `simulaciones` sin perder registros ni crear propietarios ficticios,
 **para** actualizar la base de producción o defensa académica de forma verificable y segura.
 
 **Criterios de aceptación (5):**

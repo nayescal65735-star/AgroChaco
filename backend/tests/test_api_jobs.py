@@ -12,6 +12,7 @@ from sqlalchemy.orm import sessionmaker
 from app.api.auth import get_current_user
 from app.db.database import Base, get_db
 from app.db.repository import SimulationRepository
+from app.db.seed_catalogs import seed_catalogs
 from app.main import app
 from app.models import Simulacion, SimulationJob, Usuario
 from app.services.motor_service import MotorService
@@ -45,6 +46,7 @@ def contexto(tmp_path: Path):
     with fabrica() as db:
         db.add(usuario_test)
         db.commit()
+        seed_catalogs(db)
 
     def override_get_db():
         with fabrica() as db:

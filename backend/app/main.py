@@ -8,6 +8,7 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.api.auth import router as auth_router
+from app.api.catalogs import router as catalogs_router
 from app.api.database import router as database_router
 from app.api.simulations import jobs_router, router as simulations_router
 from app.db.database import get_db
@@ -78,6 +79,7 @@ def health(response: Response, db: Session = Depends(get_db)):
     }
 
 app.include_router(auth_router)
+app.include_router(catalogs_router)
 app.include_router(database_router)
 app.include_router(simulations_router)
 app.include_router(jobs_router)

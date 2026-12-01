@@ -12,6 +12,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, object_session
 
 from app.api.auth import get_current_user
+from app.api.catalogs import validar_catalogos_simulacion, validar_suelo_activo
 from app.db.database import get_db
 from app.db.repository import SimulationRepository
 from app.models.evento_ejecucion import EventoEjecucion
@@ -420,19 +421,30 @@ def create_simulation(
     simulation_id = f"SIM-{uuid4().hex[:12].upper()}"
     humedad_canonica = canonizar_humedad_inicial(data.initialMoisturePercent)
     validar_humedad_inicial(humedad_canonica, data.soilType)
-    config_dict = sincronizar_humedad_json(
-        data.model_dump(mode="json"), humedad_canonica
+
+    zona_cat, suelo_cat, _variedad_cat, _escenario_cat = validar_catalogos_simulacion(
+        db,
+        zone_id=data.zone,
+        department=data.department,
+        soil_id=data.soilType,
+        variety_id=data.cornVariety,
+        scenario_id=data.droughtScenario,
+        initial_moisture=humedad_canonica,
     )
 
-    cap_suelo, umbral_hid = SOIL_WATER_CAPACITY_MAP.get(
-        data.soilType, (DEFAULT_SOIL_CAPACITY, DEFAULT_WATER_THRESHOLD)
-    )
+    payload_dict = data.model_dump(mode="json")
+    payload_dict["zoneName"] = zona_cat.nombre
+    payload_dict["department"] = zona_cat.departamento
+    config_dict = sincronizar_humedad_json(payload_dict, humedad_canonica)
+
+    cap_suelo = suelo_cat.agua_disponible_mm_m
+    umbral_hid = suelo_cat.umbral_hidrico
 
     datos_sim = {
         "id": simulation_id,
         "usuario_id": current_user.id,
         "nombre": data.name,
-        "fuente_datos": f"Estación {data.zoneName}",
+        "fuente_datos": f"Estación {zona_cat.nombre}",
         "escenario": data.droughtScenario,
         "cantidad_escenarios": 1,
         "dias": data.simulationDays,
@@ -502,6 +514,7 @@ def recalibrate_simulation(
     suelo = data.soilType or configuracion_original.get("soilType")
     try:
         suelo = validar_soil_type(suelo)
+        suelo_cat = validar_suelo_activo(db, suelo)
         humedad = validar_humedad_inicial(data.initialMoisturePercent, suelo)
     except ValueError as error:
         raise HTTPException(
@@ -514,7 +527,8 @@ def recalibrate_simulation(
     configuracion = sincronizar_humedad_json(configuracion_original, humedad)
     configuracion["soilType"] = suelo
     configuracion = sincronizar_humedad_json(configuracion, humedad)
-    cap_suelo, umbral_hid = SOIL_WATER_CAPACITY_MAP[suelo]
+    cap_suelo = suelo_cat.agua_disponible_mm_m
+    umbral_hid = suelo_cat.umbral_hidrico
 
     datos_sim = {
         "id": f"SIM-{uuid4().hex[:12].upper()}",
