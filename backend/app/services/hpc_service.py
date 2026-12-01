@@ -1,7 +1,6 @@
 """Configuración, validación y construcción segura de ejecuciones MPI distribuidas."""
 
 from dataclasses import dataclass
-import hashlib
 import json
 import os
 from pathlib import Path
@@ -138,37 +137,7 @@ class HPCConfig:
             node_kind=node_kind,
         )
 
-    def identidad_entorno(self) -> dict[str, Any]:
-        canonico = json.dumps(
-            {
-                "master": self.master,
-                "nodes": list(self.nodes),
-                "nodeKind": self.node_kind,
-                "cpuUnitsPerNode": self.cpu_units_per_node,
-                "hostfile": str(self.hostfile_remote),
-                "engineDir": str(self.engine_dir),
-                "launcher": str(self.launcher),
-            },
-            sort_keys=True,
-            separators=(",", ":"),
-            ensure_ascii=False,
-        )
-        return {
-            "id": "hpc-env-" + hashlib.sha256(canonico.encode("utf-8")).hexdigest()[:16],
-            "source": "hpc_config",
-            "master": self.master,
-            "nodes": list(self.nodes),
-            "nodeKind": self.node_kind,
-            "cpuUnitsPerNode": self.cpu_units_per_node,
-            "hostfile": str(self.hostfile_remote),
-            "engineDir": str(self.engine_dir),
-        }
-
     def leer_slots(self) -> dict[str, int]:
-        if self.mode == "cluster":
-            raise HPCConfigurationError(
-                "La lectura de slots desde hostfile local no está permitida en modo cluster."
-            )
         try:
             lineas = self.hostfile_local.read_text(encoding="utf-8").splitlines()
         except OSError as error:
@@ -257,26 +226,17 @@ class HPCConfig:
                 f"Se solicitaron {nodos} nodos; el clúster declara {len(self.nodes)}."
             )
 
+        slots = self.leer_slots()
         seleccionados = self.nodes[:nodos]
-        if self.mode == "local":
-            slots = self.leer_slots()
-            distribucion = self.distribuir_procesos(procesos, hilos, seleccionados, slots)
-            planificados = tuple(nodo for nodo in seleccionados if nodo in distribucion)
-            presupuesto = sum(float(self.cpu_units_per_node) for nodo in planificados)
-            consumo = procesos * hilos
-            if consumo > presupuesto:
-                raise HPCConfigurationError(
-                    f"Se solicitaron {procesos}x{hilos}={consumo} unidades de cómputo "
-                    f"pero el presupuesto por nodo es {presupuesto}."
-                )
-            slots_plan = {nodo: slots[nodo] for nodo in planificados}
-        else:
-            # En cluster no usamos hostfile local ni SSH desde Windows; la asignación
-            # efectiva se reporta por el launcher remoto en planned_resources.
-            planificados = seleccionados
-            distribucion = {nodo: 0 for nodo in planificados}
-            presupuesto = float(self.cpu_units_per_node * len(planificados))
-            slots_plan = {nodo: int(self.cpu_units_per_node) for nodo in planificados}
+        distribucion = self.distribuir_procesos(procesos, hilos, seleccionados, slots)
+        planificados = tuple(nodo for nodo in seleccionados if nodo in distribucion)
+        presupuesto = sum(float(self.cpu_units_per_node) for nodo in planificados)
+        consumo = procesos * hilos
+        if consumo > presupuesto:
+            raise HPCConfigurationError(
+                f"Se solicitaron {procesos}x{hilos}={consumo} unidades de cómputo "
+                f"pero el presupuesto por nodo es {presupuesto}."
+            )
 
         return HPCPlan(
             engine=engine,
@@ -286,7 +246,7 @@ class HPCConfig:
             planned_processes=procesos,
             planned_threads=hilos,
             planned_nodes=planificados,
-            slots=slots_plan,
+            slots={nodo: slots[nodo] for nodo in planificados},
             cpu_budget=presupuesto,
             distribution=distribucion,
             config=self,
@@ -465,7 +425,6 @@ class HPCPlan:
         }
         return {
             "mode": "distributed",
-            "sharedEnvironment": self.config.identidad_entorno(),
             "engine": self.engine,
             "requested": {
                 "processes": self.requested_processes,
@@ -507,9 +466,7 @@ class HPCPlan:
 
 
 def entorno_local(
-    config_dict: Mapping[str, Any],
-    observacion: dict[str, Any] | None = None,
-    shared_environment: dict[str, Any] | None = None,
+    config_dict: Mapping[str, Any], observacion: dict[str, Any] | None = None
 ) -> dict[str, Any]:
     engine = str(config_dict.get("engine", "secuencial")).lower()
     procesos = 1
@@ -526,7 +483,6 @@ def entorno_local(
     recursos = {"processes": procesos, "threads": hilos, "nodes": 1}
     return {
         "mode": "local",
-        "sharedEnvironment": shared_environment,
         "engine": engine,
         "requested": dict(recursos),
         "planned": dict(recursos),

@@ -523,9 +523,7 @@ class SimulationWorker:
             entorno = (
                 plan.entorno(placement, observacion)
                 if plan is not None
-                else entorno_local(
-                    config_data, observacion, self.hpc_config.identidad_entorno()
-                )
+                else entorno_local(config_data, observacion)
             )
             output_data = dict(output_data)
             output_data["executionEnvironment"] = entorno
