@@ -2,6 +2,10 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import {
+  CORN_VARIETIES,
+  DROUGHT_SCENARIOS,
+  GRAN_CHACO_ZONES,
+  SOIL_INFOS,
   ajustarHumedadInicial,
   humedadDentroDeLimites,
   limitesHumedadInicial,
@@ -18,6 +22,29 @@ vi.mock('../src/context', () => ({
     createSimulation: mocks.createSimulation,
     simulations: [],
   }),
+}));
+
+vi.mock('../src/services/api', () => ({
+  mensajeErrorApi: (error: unknown, fallback: string) =>
+    error instanceof Error && error.message ? error.message : fallback,
+  catalogService: {
+    getZones: vi.fn(async (dept?: string) => ({
+      total: GRAN_CHACO_ZONES.length,
+      departments: ['Chuquisaca', 'Santa Cruz', 'Tarija'],
+      zones: dept
+        ? GRAN_CHACO_ZONES.filter((z) => z.department === dept)
+        : GRAN_CHACO_ZONES,
+    })),
+    getSoils: vi.fn(async () => ({ total: SOIL_INFOS.length, soils: SOIL_INFOS })),
+    getVarieties: vi.fn(async () => ({
+      total: CORN_VARIETIES.length,
+      varieties: CORN_VARIETIES,
+    })),
+    getScenarios: vi.fn(async () => ({
+      total: DROUGHT_SCENARIOS.length,
+      scenarios: DROUGHT_SCENARIOS,
+    })),
+  },
 }));
 
 vi.mock('react-router-dom', async () => {
@@ -58,9 +85,9 @@ describe('límites físicos de humedad inicial', () => {
     expect(ajustarHumedadInicial('franco', Number.NaN)).toBe(17.5);
   });
 
-  it('el formulario aplica el rango del suelo y rechaza valores inválidos', () => {
+  it('el formulario aplica el rango del suelo y rechaza valores inválidos', async () => {
     const { container } = render(<NewSimulation />);
-    const humedad = screen.getByLabelText('Humedad Inicial del Suelo (%)');
+    const humedad = await screen.findByLabelText('Humedad Inicial del Suelo (%)');
     const suelo = screen.getByLabelText('Tipo de Suelo');
 
     expect(humedad.getAttribute('min')).toBe('8.2');

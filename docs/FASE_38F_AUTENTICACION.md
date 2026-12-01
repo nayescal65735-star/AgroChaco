@@ -1,8 +1,8 @@
 # Fase 38F: Autenticación Real con Argon2id y JWT
 
-**Proyecto:** AgroChaco  
-**Rama:** `audit/integracion-final`  
-**Fecha:** 2026-12-01  
+**Proyecto:** AgroChaco
+**Rama:** `audit/integracion-final`
+**Fecha:** 2026-12-01
 
 ---
 

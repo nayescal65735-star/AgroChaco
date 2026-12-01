@@ -53,6 +53,29 @@ vi.mock('../src/context', () => ({
   }),
 }));
 
+vi.mock('../src/services/api', () => ({
+  mensajeErrorApi: (error: unknown, fallback: string) =>
+    error instanceof Error && error.message ? error.message : fallback,
+  catalogService: {
+    getZones: vi.fn(async (dept?: string) => ({
+      total: GRAN_CHACO_ZONES.length,
+      departments: ['Chuquisaca', 'Santa Cruz', 'Tarija'],
+      zones: dept
+        ? GRAN_CHACO_ZONES.filter((z) => z.department === dept)
+        : GRAN_CHACO_ZONES,
+    })),
+    getSoils: vi.fn(async () => ({ total: SOIL_INFOS.length, soils: SOIL_INFOS })),
+    getVarieties: vi.fn(async () => ({
+      total: CORN_VARIETIES.length,
+      varieties: CORN_VARIETIES,
+    })),
+    getScenarios: vi.fn(async () => ({
+      total: DROUGHT_SCENARIOS.length,
+      scenarios: DROUGHT_SCENARIOS,
+    })),
+  },
+}));
+
 vi.mock('react-router-dom', async () => {
   const real = await vi.importActual<typeof import('react-router-dom')>(
     'react-router-dom'
@@ -93,14 +116,14 @@ describe('Fase 38: Coherencia de presentación en los cuatro catálogos', () => 
     }
   });
 
-  it('alinea las etiquetas de escenarios en NewSimulation con los parámetros reales del motor', () => {
+  it('alinea las etiquetas de escenarios en NewSimulation con los parámetros reales del motor', async () => {
     render(
       <MemoryRouter>
         <NewSimulation />
       </MemoryRouter>
     );
 
-    const scenarioSelect = screen.getByLabelText('Escenario de Sequía y Proyección');
+    const scenarioSelect = await screen.findByLabelText('Escenario de Sequía y Proyección');
     const optionsText = Array.from(scenarioSelect.querySelectorAll('option')).map(
       (opt) => opt.textContent ?? ''
     );

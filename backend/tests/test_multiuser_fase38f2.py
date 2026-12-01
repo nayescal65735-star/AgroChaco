@@ -412,7 +412,7 @@ def test_migrations_010_011_fresh_install_and_existing_historical_db():
 
         _run_cmd([str(BACKEND_DIR / "venv/bin/alembic"), "upgrade", "head"], env_fresh)
         cur = _run_cmd([str(BACKEND_DIR / "venv/bin/alembic"), "current"], env_fresh)
-        assert "011_usuario_id_not_null (head)" in cur.stdout
+        assert "(head)" in cur.stdout
 
         # 2. Base existente con simulaciones históricas antes de existir usuario semilla
         legacy_url = URL.create(
@@ -484,9 +484,12 @@ def test_migrations_010_011_fresh_install_and_existing_historical_db():
         )
         assert "1. Registros pendientes sin propietario: 0." in ok_assign.stdout
 
-        _run_cmd([str(BACKEND_DIR / "venv/bin/alembic"), "upgrade", "head"], env_legacy)
+        _run_cmd(
+            [str(BACKEND_DIR / "venv/bin/alembic"), "upgrade", "011_usuario_id_not_null"],
+            env_legacy,
+        )
         cur_legacy = _run_cmd([str(BACKEND_DIR / "venv/bin/alembic"), "current"], env_legacy)
-        assert "011_usuario_id_not_null (head)" in cur_legacy.stdout
+        assert "011_usuario_id_not_null" in cur_legacy.stdout
 
         # Verificar conservación íntegra de registros y NOT NULL
         with psycopg.connect(

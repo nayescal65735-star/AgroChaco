@@ -12,6 +12,12 @@ Exporta los modelos de dominio biofísico, parámetros, ejecución y trabajos:
 """
 
 from app.db.database import Base
+from app.models.catalogos import (
+    EscenarioSequia,
+    TipoSuelo,
+    VariedadMaiz,
+    ZonaGeografica,
+)
 from app.models.evento_ejecucion import EventoEjecucion
 from app.models.fuente_datos import FuenteDatos
 from app.models.parametro import Parametro
@@ -25,6 +31,10 @@ from app.models.usuario import Usuario
 
 __all__ = [
     "Base",
+    "ZonaGeografica",
+    "TipoSuelo",
+    "VariedadMaiz",
+    "EscenarioSequia",
     "Simulacion",
     "Parametro",
     "Resultado",

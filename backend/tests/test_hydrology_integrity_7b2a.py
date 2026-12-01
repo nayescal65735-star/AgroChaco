@@ -25,6 +25,7 @@ from app.api.simulations import (
     _format_simulation_response,
     create_simulation,
 )
+from app.db.seed_catalogs import seed_catalogs
 from app.models import Base, Parametro, Simulacion, Usuario
 from app.models.parametro import (
     SOIL_WATER_LIMITS,
@@ -261,6 +262,7 @@ def test_creacion_api_usa_agua_inicial_como_canonica_con_precision_decimal():
         )
         session.add(user)
         session.commit()
+        seed_catalogs(session)
         respuesta = create_simulation(
             SimulationCreate(**_payload("franco", 20.005)), session, current_user=user
         )
