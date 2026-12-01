@@ -14,7 +14,7 @@ from sqlalchemy.orm import Session
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from app.api.simulations import GridConfig, SimulationCreate
-from app.models import Base, Parametro, Simulacion
+from app.models import Base, Parametro, Simulacion, Usuario
 from app.services.motor_service import MotorService
 
 
@@ -62,8 +62,19 @@ def test_t15_modelo_rechaza_humedad_incompatible_con_suelo():
     Base.metadata.create_all(engine)
 
     with Session(engine) as session:
+        session.add(
+            Usuario(
+                id=1,
+                email="hydval1@agrochaco.local",
+                nombre="Hyd Val 1",
+                password_hash="not-used",
+                is_active=True,
+            )
+        )
+        session.commit()
         simulacion = Simulacion(
             id="SIM-HID-001",
+            usuario_id=1,
             nombre="Validacion humedad",
             fuente_datos="test",
             escenario="historico",
@@ -105,12 +116,24 @@ def test_t15_check_base_de_datos_rechaza_humedad_incompatible():
     engine = create_engine("sqlite:///:memory:")
     Base.metadata.create_all(engine)
 
+    with Session(engine) as session:
+        session.add(
+            Usuario(
+                id=1,
+                email="hydval2@agrochaco.local",
+                nombre="Hyd Val 2",
+                password_hash="not-used",
+                is_active=True,
+            )
+        )
+        session.commit()
+
     with engine.begin() as connection:
         connection.execute(
             text(
                 "INSERT INTO simulaciones "
-                "(id, nombre, fuente_datos, escenario, dias) "
-                "VALUES ('SIM-HID-002', 'check db', 'test', 'historico', 30)"
+                "(id, usuario_id, nombre, fuente_datos, escenario, dias) "
+                "VALUES ('SIM-HID-002', 1, 'check db', 'test', 'historico', 30)"
             )
         )
 

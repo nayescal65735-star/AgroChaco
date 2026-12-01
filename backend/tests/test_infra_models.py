@@ -110,6 +110,7 @@ def test_insertion_and_relationships(db_session):
 
     sim = Simulacion(
         id=sim_id,
+        usuario_id=1,
         nombre="Test Cultivo Maíz Yacuiba",
         fuente_datos="SENAMHI Yacuiba 2024",
         escenario="sequia_recente_2023",
@@ -194,6 +195,7 @@ def test_cascade_delete(db_session):
 
     sim = Simulacion(
         id=sim_id,
+        usuario_id=1,
         nombre="Simulación a Eliminar en Cascada",
         fuente_datos="INIAF",
         escenario="historico",
@@ -263,6 +265,7 @@ def test_check_constraints(db_session):
     with pytest.raises(IntegrityError):
         invalid_sim = Simulacion(
             id=f"SIM-{uuid4().hex[:12].upper()}",
+            usuario_id=1,
             nombre="Sim Inválida",
             fuente_datos="Test",
             escenario="historico",
@@ -278,6 +281,7 @@ def test_check_constraints(db_session):
     with pytest.raises(IntegrityError):
         invalid_sim = Simulacion(
             id=f"SIM-{uuid4().hex[:12].upper()}",
+            usuario_id=1,
             nombre="Sim Inválida",
             fuente_datos="Test",
             escenario="historico",
@@ -293,6 +297,7 @@ def test_check_constraints(db_session):
     with pytest.raises(IntegrityError):
         sim = Simulacion(
             id=f"SIM-{uuid4().hex[:12].upper()}",
+            usuario_id=1,
             nombre="Sim Base",
             fuente_datos="Test",
             escenario="historico",
@@ -318,6 +323,7 @@ def test_check_constraints(db_session):
     with pytest.raises(IntegrityError):
         sim = Simulacion(
             id=f"SIM-{uuid4().hex[:12].upper()}",
+            usuario_id=1,
             nombre="Sim Base 2",
             fuente_datos="Test",
             escenario="historico",

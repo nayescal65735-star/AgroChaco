@@ -10,6 +10,7 @@ from sqlalchemy import create_engine, event
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
+from app.api.auth import get_current_user
 from app.api.simulations import SimulationCreate
 from app.db.database import Base, get_db
 from app.db.repository import SimulationRepository
@@ -20,6 +21,7 @@ from app.models import (
     RecalibracionSimulacion,
     Simulacion,
     SimulationJob,
+    Usuario,
 )
 from app.models.parametro import SOIL_WATER_LIMITS, initial_moisture_check_sql
 
@@ -43,12 +45,33 @@ def contexto():
 
     Base.metadata.create_all(engine)
     fabrica = sessionmaker(bind=engine, autoflush=False, autocommit=False)
+    with fabrica() as db:
+        db.add(
+            Usuario(
+                id=1,
+                email="test.traceability@agrochaco.local",
+                nombre="Test Traceability",
+                password_hash="not-used",
+                is_active=True,
+            )
+        )
+        db.commit()
 
     def override_get_db():
         with fabrica() as db:
             yield db
 
+    def override_get_current_user():
+        return Usuario(
+            id=1,
+            email="test.traceability@agrochaco.local",
+            nombre="Test Traceability",
+            password_hash="not-used",
+            is_active=True,
+        )
+
     app.dependency_overrides[get_db] = override_get_db
+    app.dependency_overrides[get_current_user] = override_get_current_user
     try:
         with TestClient(app) as client:
             yield client, fabrica
@@ -82,6 +105,7 @@ def _crear_historica(fabrica, sim_id, *, soil="suelo_desconocido", agua="20.00",
     with fabrica() as db:
         simulacion = Simulacion(
             id=sim_id,
+            usuario_id=1,
             nombre=("[DEMO] Corrida histórica" if es_demo else "Corrida histórica"),
             fuente_datos="regresion",
             escenario="historico",
@@ -211,6 +235,7 @@ def test_reconciliacion_pausa_running_sin_trabajo_activo(contexto):
             db.add(
                 Simulacion(
                     id=sim_id,
+                    usuario_id=1,
                     nombre=f"Corrida {sim_id}",
                     fuente_datos="regresion",
                     escenario="historico",
@@ -271,6 +296,7 @@ def test_null_y_suelo_ausente_rompen_check_de_humedad(contexto):
         with fabrica() as db:
             simulacion = Simulacion(
                 id="SIM-CHECK-NULL",
+                usuario_id=1,
                 nombre="Check NULL",
                 fuente_datos="regresion",
                 escenario="historico",

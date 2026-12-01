@@ -1,31 +1,40 @@
 import { useState } from 'react';
-import { Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context';
 import {
   Sprout,
   Server,
   ShieldCheck,
-  ArrowRight,
   BookOpen,
   AlertCircle,
+  CheckCircle2,
   Eye,
   EyeOff,
-  GraduationCap,
   Loader2,
+  UserPlus,
 } from 'lucide-react';
 
+interface LoginLocationState {
+  from?: { pathname?: string };
+  registeredEmail?: string;
+  registrationMessage?: string;
+}
+
 export function Login() {
-  const { isAuthenticated, loginWithCredentials, loginAcademicAccess } = useAuth();
+  const { isAuthenticated, loginWithCredentials } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
-  const [email, setEmail] = useState('');
+  const locationState = location.state as LoginLocationState | null;
+  const [email, setEmail] = useState(locationState?.registeredEmail || '');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState('');
+  const [successMessage, setSuccessMessage] = useState(
+    locationState?.registrationMessage || ''
+  );
 
-  const fromPath =
-    (location.state as { from?: { pathname?: string } } | null)?.from?.pathname || '/';
+  const fromPath = locationState?.from?.pathname || '/';
 
   if (isAuthenticated) {
     return <Navigate to={fromPath} replace />;
@@ -37,6 +46,7 @@ export function Login() {
 
     setIsSubmitting(true);
     setError('');
+    setSuccessMessage('');
 
     try {
       const result = await loginWithCredentials(email, password);
@@ -51,11 +61,6 @@ export function Login() {
     } finally {
       setIsSubmitting(false);
     }
-  };
-
-  const handleAcademicAccess = () => {
-    loginAcademicAccess();
-    navigate(fromPath, { replace: true });
   };
 
   return (
@@ -188,6 +193,27 @@ export function Login() {
             </p>
           </div>
 
+          {successMessage && !error && (
+            <div
+              role="status"
+              style={{
+                display: 'flex',
+                alignItems: 'flex-start',
+                gap: '0.6rem',
+                padding: '0.75rem 0.9rem',
+                borderRadius: 'var(--radius-md)',
+                background: 'var(--soft-green)',
+                border: '1px solid var(--soft-green-border)',
+                color: 'var(--agri-green)',
+                fontSize: '0.82rem',
+                lineHeight: 1.45,
+              }}
+            >
+              <CheckCircle2 size={16} style={{ flexShrink: 0, marginTop: '2px' }} />
+              <span>{successMessage}</span>
+            </div>
+          )}
+
           {error && (
             <div
               role="alert"
@@ -284,45 +310,33 @@ export function Login() {
             </button>
           </form>
 
-          {/* Explicit Temporary Academic Access (No Backend Auth Available Yet) */}
           <div
             style={{
-              padding: '1rem',
-              borderRadius: 'var(--radius-md)',
-              background: 'var(--soft-green)',
-              border: '1px solid var(--soft-green-border)',
               display: 'flex',
-              flexDirection: 'column',
-              gap: '0.65rem',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: '0.75rem',
+              paddingTop: '0.85rem',
+              borderTop: '1px solid var(--border-light)',
+              fontSize: '0.84rem',
+              color: 'var(--text-secondary)',
             }}
           >
-            <div
+            <span>¿No tiene cuenta registrada?</span>
+            <Link
+              to="/registro"
               style={{
-                display: 'flex',
+                display: 'inline-flex',
                 alignItems: 'center',
-                gap: '0.5rem',
-                fontSize: '0.82rem',
+                gap: '0.4rem',
                 fontWeight: 700,
                 color: 'var(--navy)',
+                textDecoration: 'none',
               }}
             >
-              <GraduationCap size={16} color="var(--agri-green)" />
-              <span>Acceso académico temporal (sin autenticación backend)</span>
-            </div>
-            <p style={{ fontSize: '0.76rem', color: 'var(--text-secondary)', lineHeight: 1.45 }}>
-              El backend actual no incluye gestión de usuarios ni verificación de contraseñas en PostgreSQL
-              (<code>/api/auth/login</code> y JWT pendientes). Para la evaluación y defensa académica puede ingresar
-              directamente mediante esta sesión temporal identificada.
-            </p>
-            <button
-              type="button"
-              className="btn btn-navy btn-sm"
-              onClick={handleAcademicAccess}
-              style={{ width: '100%', justifyContent: 'space-between', padding: '0.6rem 0.9rem' }}
-            >
-              <span>Ingresar con acceso académico</span>
-              <ArrowRight size={15} />
-            </button>
+              <UserPlus size={15} />
+              <span>Crear cuenta</span>
+            </Link>
           </div>
         </div>
       </div>

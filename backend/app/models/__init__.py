@@ -21,6 +21,7 @@ from app.models.resultado_detalle import ResultadoDetalle
 from app.models.simulacion import Simulacion
 from app.models.simulation_job import SimulationJob
 from app.models.trazabilidad import ParametroHistorico, RecalibracionSimulacion
+from app.models.usuario import Usuario
 
 __all__ = [
     "Base",
@@ -34,5 +35,6 @@ __all__ = [
     "SimulationJob",
     "ParametroHistorico",
     "RecalibracionSimulacion",
+    "Usuario",
 ]
 

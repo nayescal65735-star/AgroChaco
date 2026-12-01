@@ -25,9 +25,28 @@ from sqlalchemy.orm import Session
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from app.api.simulations import export_simulation_csv, export_simulation_json
+from app.api.simulations import (
+    export_simulation_csv as _api_export_simulation_csv,
+    export_simulation_json as _api_export_simulation_json,
+)
 from app.db.repository import SimulationRepository
-from app.models import EventoEjecucion, Rendimiento, Simulacion
+from app.models import EventoEjecucion, Rendimiento, Simulacion, Usuario
+
+_TEST_USER = Usuario(
+    id=1,
+    email="tests.default@agrochaco.local",
+    nombre="Usuario Pruebas",
+    password_hash="not-used",
+    is_active=True,
+)
+
+
+def export_simulation_json(simulation_id: str, db: Session):
+    return _api_export_simulation_json(simulation_id, db=db, current_user=_TEST_USER)
+
+
+def export_simulation_csv(simulation_id: str, db: Session):
+    return _api_export_simulation_csv(simulation_id, db=db, current_user=_TEST_USER)
 from app.services.export_service import ExportService
 from app.services.motor_service import PROJECT_ROOT
 
@@ -63,6 +82,7 @@ def _crear_simulacion_completa(session: Session, sim_id: str) -> Simulacion:
         session,
         {
             "id": sim_id,
+            "usuario_id": 1,
             "nombre": "Simulación Completa Exportación Ñandú Yacuiba",
             "fuente_datos": "Estación Agroclimatológica Chaco Central",
             "escenario": "moderado_ssp245",
@@ -102,6 +122,7 @@ def _crear_simulacion_completa(session: Session, sim_id: str) -> Simulacion:
             session,
             {
                 "id": "SIM-REF-SEQ",
+                "usuario_id": 1,
                 "nombre": "Referencia secuencial de exportación",
                 "fuente_datos": "test",
                 "escenario": "moderado_ssp245",
@@ -193,6 +214,7 @@ def test_exportar_balance_hidrico_detalle(db_session):
         db_session,
         {
             "id": sim_id,
+            "usuario_id": 1,
             "nombre": f"Simulación Balance {sim_id}",
             "fuente_datos": "SENAMHI",
             "escenario": "historico",
@@ -318,6 +340,7 @@ def test_exportar_metricas_hpc_no_disponibles(db_session):
         db_session,
         {
             "id": sim_id,
+            "usuario_id": 1,
             "nombre": "Simulación Sin T1 Pareado",
             "fuente_datos": "SENAMHI",
             "escenario": "historico",
@@ -436,6 +459,7 @@ def test_endpoint_exportar_json_conserva_metricas_no_disponibles(db_session):
         db_session,
         {
             "id": sim_id,
+            "usuario_id": 1,
             "nombre": "Simulación API Sin T1 Pareado",
             "fuente_datos": "SENAMHI",
             "escenario": "historico",

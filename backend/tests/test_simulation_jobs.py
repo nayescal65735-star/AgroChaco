@@ -15,7 +15,7 @@ from sqlalchemy import create_engine, event, inspect
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.db.repository import SimulationRepository
-from app.models import Base, Simulacion, SimulationJob
+from app.models import Base, Simulacion, SimulationJob, Usuario
 from app.models.simulation_job import TRANSICIONES_TRABAJO, transiciones_permitidas_desde
 
 RAIZ_BACKEND = Path(__file__).resolve().parents[1]
@@ -34,6 +34,16 @@ def db_session():
     Base.metadata.create_all(engine)
     fabrica = sessionmaker(bind=engine)
     with fabrica() as sesion:
+        sesion.add(
+            Usuario(
+                id=1,
+                email="test.simjobs@agrochaco.local",
+                nombre="Test SimJobs",
+                password_hash="not-used",
+                is_active=True,
+            )
+        )
+        sesion.commit()
         yield sesion
     engine.dispose()
 
@@ -41,6 +51,7 @@ def db_session():
 def crear_simulacion(db_session: Session, sim_id: str) -> Simulacion:
     simulacion = Simulacion(
         id=sim_id,
+        usuario_id=1,
         nombre=f"Simulación {sim_id}",
         fuente_datos="campo",
         escenario="base",

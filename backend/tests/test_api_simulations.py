@@ -63,14 +63,43 @@ if not DATABASE_URL:
 from app.api.simulations import (
     GridConfig,
     SimulationCreate,
-    create_simulation,
-    delete_simulation,
-    execute_simulation,
-    get_simulation,
-    list_simulations,
+    create_simulation as _api_create_simulation,
+    delete_simulation as _api_delete_simulation,
+    execute_simulation as _api_execute_simulation,
+    get_simulation as _api_get_simulation,
+    list_simulations as _api_list_simulations,
 )
-from app.models import EventoEjecucion, Parametro, Rendimiento, Resultado, Simulacion
+from app.models import EventoEjecucion, Parametro, Rendimiento, Resultado, Simulacion, Usuario
 from app.db.repository import SimulationRepository
+
+_TEST_USER = Usuario(
+    id=1,
+    email="tests.default@agrochaco.local",
+    nombre="Usuario Pruebas",
+    password_hash="not-used",
+    is_active=True,
+)
+
+
+def create_simulation(data, db):
+    return _api_create_simulation(data, db=db, current_user=_TEST_USER)
+
+
+def list_simulations(*args, **kwargs):
+    kwargs.setdefault("current_user", _TEST_USER)
+    return _api_list_simulations(*args, **kwargs)
+
+
+def get_simulation(simulation_id, db):
+    return _api_get_simulation(simulation_id, db=db, current_user=_TEST_USER)
+
+
+def delete_simulation(simulation_id, db):
+    return _api_delete_simulation(simulation_id, db=db, current_user=_TEST_USER)
+
+
+def execute_simulation(simulation_id, db):
+    return _api_execute_simulation(simulation_id, db=db, current_user=_TEST_USER)
 from app.services.motor_service import (
     MotorExecutionError,
     MotorNotFoundError,

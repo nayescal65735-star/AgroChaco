@@ -11,6 +11,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, object_session
 
+from app.api.auth import get_current_user
 from app.db.database import get_db
 from app.db.repository import SimulationRepository
 from app.models.evento_ejecucion import EventoEjecucion
@@ -21,6 +22,7 @@ from app.models.parametro import (
     validar_soil_type,
 )
 from app.models.simulacion import Simulacion
+from app.models.usuario import Usuario
 from app.services.export_service import ExportService
 from app.services.motor_service import MotorSecurityError, MotorService, PROJECT_ROOT
 from app.workers.simulation_worker import MENSAJE_CANCELACION, validar_job_id
@@ -28,8 +30,16 @@ from app.workers.simulation_worker import MENSAJE_CANCELACION, validar_job_id
 
 logger = logging.getLogger("agrochaco.api.jobs")
 
-router = APIRouter(prefix="/api/simulations", tags=["Simulations"])
-jobs_router = APIRouter(prefix="/api/jobs", tags=["Jobs"])
+router = APIRouter(
+    prefix="/api/simulations",
+    tags=["Simulations"],
+    dependencies=[Depends(get_current_user)],
+)
+jobs_router = APIRouter(
+    prefix="/api/jobs",
+    tags=["Jobs"],
+    dependencies=[Depends(get_current_user)],
+)
 
 
 def _iso(valor: datetime | None) -> str | None:
@@ -329,7 +339,7 @@ def _format_simulation_response(sim: Simulacion) -> dict[str, Any]:
 
 
 def _obtener_simulacion_para_exportacion(
-    simulation_id: str, db: Session
+    simulation_id: str, db: Session, usuario_id: int
 ) -> tuple[Simulacion, str]:
     try:
         sim_id_seguro = MotorService.validar_simulation_id(simulation_id)
@@ -340,7 +350,7 @@ def _obtener_simulacion_para_exportacion(
         ) from err
 
     simulation = SimulationRepository.obtener_por_id(
-        db, sim_id_seguro, cargar_relaciones=True
+        db, sim_id_seguro, cargar_relaciones=True, usuario_id=usuario_id
     )
     if simulation is None:
         raise HTTPException(
@@ -368,8 +378,14 @@ def _respuesta_archivo(contenido: str, media_type: str, nombre_archivo: str) -> 
 
 
 @router.get("/{simulation_id}/export/json")
-def export_simulation_json(simulation_id: str, db: Session = Depends(get_db)):
-    simulation, sim_id_seguro = _obtener_simulacion_para_exportacion(simulation_id, db)
+def export_simulation_json(
+    simulation_id: str,
+    db: Session = Depends(get_db),
+    current_user: Usuario = Depends(get_current_user),
+):
+    simulation, sim_id_seguro = _obtener_simulacion_para_exportacion(
+        simulation_id, db, current_user.id
+    )
     contenido = ExportService.exportar_simulacion_json_str(simulation)
     return _respuesta_archivo(
         contenido,
@@ -379,8 +395,14 @@ def export_simulation_json(simulation_id: str, db: Session = Depends(get_db)):
 
 
 @router.get("/{simulation_id}/export/csv")
-def export_simulation_csv(simulation_id: str, db: Session = Depends(get_db)):
-    simulation, sim_id_seguro = _obtener_simulacion_para_exportacion(simulation_id, db)
+def export_simulation_csv(
+    simulation_id: str,
+    db: Session = Depends(get_db),
+    current_user: Usuario = Depends(get_current_user),
+):
+    simulation, sim_id_seguro = _obtener_simulacion_para_exportacion(
+        simulation_id, db, current_user.id
+    )
     contenido = ExportService.exportar_historial_csv([simulation])
     return _respuesta_archivo(
         contenido,
@@ -390,7 +412,11 @@ def export_simulation_csv(simulation_id: str, db: Session = Depends(get_db)):
 
 
 @router.post("", status_code=http_status.HTTP_201_CREATED)
-def create_simulation(data: SimulationCreate, db: Session = Depends(get_db)):
+def create_simulation(
+    data: SimulationCreate,
+    db: Session = Depends(get_db),
+    current_user: Usuario = Depends(get_current_user),
+):
     simulation_id = f"SIM-{uuid4().hex[:12].upper()}"
     humedad_canonica = canonizar_humedad_inicial(data.initialMoisturePercent)
     validar_humedad_inicial(humedad_canonica, data.soilType)
@@ -404,6 +430,7 @@ def create_simulation(data: SimulationCreate, db: Session = Depends(get_db)):
 
     datos_sim = {
         "id": simulation_id,
+        "usuario_id": current_user.id,
         "nombre": data.name,
         "fuente_datos": f"Estación {data.zoneName}",
         "escenario": data.droughtScenario,
@@ -438,6 +465,7 @@ def recalibrate_simulation(
     simulation_id: str,
     data: RecalibracionCreate,
     db: Session = Depends(get_db),
+    current_user: Usuario = Depends(get_current_user),
 ):
     try:
         sim_id_seguro = MotorService.validar_simulation_id(simulation_id)
@@ -448,7 +476,7 @@ def recalibrate_simulation(
         ) from err
 
     simulation = SimulationRepository.obtener_por_id(
-        db, sim_id_seguro, cargar_relaciones=True
+        db, sim_id_seguro, cargar_relaciones=True, usuario_id=current_user.id
     )
     if simulation is None:
         raise HTTPException(
@@ -490,6 +518,7 @@ def recalibrate_simulation(
 
     datos_sim = {
         "id": f"SIM-{uuid4().hex[:12].upper()}",
+        "usuario_id": current_user.id,
         "nombre": f"{simulation.nombre} (recalibrada)",
         "fuente_datos": simulation.fuente_datos,
         "escenario": simulation.escenario,
@@ -513,6 +542,8 @@ def recalibrate_simulation(
             datos_sim,
             datos_param,
             motivo=data.motivo,
+            creado_por=current_user.email,
+            usuario_id=current_user.id,
         )
     except ValueError as error:
         raise HTTPException(
@@ -536,10 +567,16 @@ def list_simulations(
     limit: int = 100,
     offset: int = 0,
     db: Session = Depends(get_db),
+    current_user: Usuario = Depends(get_current_user),
 ):
     try:
         simulaciones, total = SimulationRepository.listar_historial(
-            db, search=search, estado=status, limit=limit, offset=offset
+            db,
+            search=search,
+            estado=status,
+            limit=limit,
+            offset=offset,
+            usuario_id=current_user.id,
         )
     except Exception as error:
         raise HTTPException(
@@ -554,7 +591,11 @@ def list_simulations(
 
 
 @router.get("/{simulation_id}")
-def get_simulation(simulation_id: str, db: Session = Depends(get_db)):
+def get_simulation(
+    simulation_id: str,
+    db: Session = Depends(get_db),
+    current_user: Usuario = Depends(get_current_user),
+):
     try:
         sim_id_seguro = MotorService.validar_simulation_id(simulation_id)
     except MotorSecurityError as err:
@@ -564,7 +605,7 @@ def get_simulation(simulation_id: str, db: Session = Depends(get_db)):
         ) from err
 
     simulation = SimulationRepository.obtener_por_id(
-        db, sim_id_seguro, cargar_relaciones=True
+        db, sim_id_seguro, cargar_relaciones=True, usuario_id=current_user.id
     )
 
     if simulation is None:
@@ -577,7 +618,11 @@ def get_simulation(simulation_id: str, db: Session = Depends(get_db)):
 
 
 @router.post("/{simulation_id}/execute", status_code=http_status.HTTP_202_ACCEPTED)
-def execute_simulation(simulation_id: str, db: Session = Depends(get_db)):
+def execute_simulation(
+    simulation_id: str,
+    db: Session = Depends(get_db),
+    current_user: Usuario = Depends(get_current_user),
+):
     try:
         sim_id_seguro = MotorService.validar_simulation_id(simulation_id)
     except MotorSecurityError as err:
@@ -587,7 +632,7 @@ def execute_simulation(simulation_id: str, db: Session = Depends(get_db)):
         ) from err
 
     simulation = SimulationRepository.obtener_por_id(
-        db, sim_id_seguro, cargar_relaciones=True
+        db, sim_id_seguro, cargar_relaciones=True, usuario_id=current_user.id
     )
     if simulation is None:
         raise HTTPException(
@@ -609,7 +654,9 @@ def execute_simulation(simulation_id: str, db: Session = Depends(get_db)):
         )
 
     try:
-        trabajo = SimulationRepository.crear_trabajo_unico(db, sim_id_seguro)
+        trabajo = SimulationRepository.crear_trabajo_unico(
+            db, sim_id_seguro, usuario_id=current_user.id
+        )
     except ValueError as error:
         raise HTTPException(
             status_code=http_status.HTTP_404_NOT_FOUND,
@@ -668,7 +715,11 @@ def execute_simulation(simulation_id: str, db: Session = Depends(get_db)):
 
 
 @router.delete("/{simulation_id}")
-def delete_simulation(simulation_id: str, db: Session = Depends(get_db)):
+def delete_simulation(
+    simulation_id: str,
+    db: Session = Depends(get_db),
+    current_user: Usuario = Depends(get_current_user),
+):
     try:
         sim_id_seguro = MotorService.validar_simulation_id(simulation_id)
     except MotorSecurityError as err:
@@ -677,7 +728,9 @@ def delete_simulation(simulation_id: str, db: Session = Depends(get_db)):
             detail=f"Identificador de simulación inválido: {err}",
         ) from err
 
-    eliminado = SimulationRepository.eliminar_simulacion(db, sim_id_seguro)
+    eliminado = SimulationRepository.eliminar_simulacion(
+        db, sim_id_seguro, usuario_id=current_user.id
+    )
 
     if not eliminado:
         raise HTTPException(
@@ -692,7 +745,11 @@ def delete_simulation(simulation_id: str, db: Session = Depends(get_db)):
 
 
 @jobs_router.get("/{job_id}")
-def get_job(job_id: str, db: Session = Depends(get_db)):
+def get_job(
+    job_id: str,
+    db: Session = Depends(get_db),
+    current_user: Usuario = Depends(get_current_user),
+):
     try:
         job_uuid = validar_job_id(job_id)
     except ValueError as error:
@@ -702,7 +759,9 @@ def get_job(job_id: str, db: Session = Depends(get_db)):
         ) from error
 
     db.rollback()
-    trabajo = SimulationRepository.obtener_trabajo(db, job_uuid)
+    trabajo = SimulationRepository.obtener_trabajo(
+        db, job_uuid, usuario_id=current_user.id
+    )
     if trabajo is None:
         raise HTTPException(
             status_code=http_status.HTTP_404_NOT_FOUND,
@@ -712,7 +771,11 @@ def get_job(job_id: str, db: Session = Depends(get_db)):
 
 
 @jobs_router.post("/{job_id}/cancel")
-def cancel_job(job_id: str, db: Session = Depends(get_db)):
+def cancel_job(
+    job_id: str,
+    db: Session = Depends(get_db),
+    current_user: Usuario = Depends(get_current_user),
+):
     try:
         job_uuid = validar_job_id(job_id)
     except ValueError as error:
@@ -722,7 +785,9 @@ def cancel_job(job_id: str, db: Session = Depends(get_db)):
         ) from error
 
     db.rollback()
-    trabajo = SimulationRepository.obtener_trabajo(db, job_uuid)
+    trabajo = SimulationRepository.obtener_trabajo(
+        db, job_uuid, usuario_id=current_user.id
+    )
     if trabajo is None:
         raise HTTPException(
             status_code=http_status.HTTP_404_NOT_FOUND,
@@ -730,7 +795,9 @@ def cancel_job(job_id: str, db: Session = Depends(get_db)):
         )
 
     try:
-        actualizado = SimulationRepository.solicitar_cancelacion(db, job_uuid)
+        actualizado = SimulationRepository.solicitar_cancelacion(
+            db, job_uuid, usuario_id=current_user.id
+        )
     except Exception as error:
         logger.exception("No se pudo solicitar la cancelación de %s", job_uuid)
         raise HTTPException(
@@ -740,7 +807,9 @@ def cancel_job(job_id: str, db: Session = Depends(get_db)):
 
     if actualizado is None:
         db.rollback()
-        actual = SimulationRepository.obtener_trabajo(db, job_uuid)
+        actual = SimulationRepository.obtener_trabajo(
+            db, job_uuid, usuario_id=current_user.id
+        )
         estado = actual.estado if actual is not None else "desconocido"
         raise HTTPException(
             status_code=http_status.HTTP_409_CONFLICT,
@@ -766,6 +835,11 @@ def cancel_job(job_id: str, db: Session = Depends(get_db)):
         except Exception:
             db.rollback()
             logger.exception("No se pudo consolidar la cancelación de %s", job_uuid)
-            actualizado = SimulationRepository.obtener_trabajo(db, job_uuid) or actualizado
+            actualizado = (
+                SimulationRepository.obtener_trabajo(
+                    db, job_uuid, usuario_id=current_user.id
+                )
+                or actualizado
+            )
 
     return _formatear_job(actualizado)

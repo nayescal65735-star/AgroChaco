@@ -168,6 +168,7 @@ export function SimulationProvider({ children }: { children: ReactNode }) {
 
   const jobsRef = useRef(jobsBySimulation);
   const jobIdsRef = useRef(jobIdsActivos);
+  const isMountedRef = useRef(true);
   const enVueloRef = useRef(new Set<string>());
   const iniciandoRef = useRef(new Set<string>());
   const cancelandoRef = useRef(new Set<string>());
@@ -312,12 +313,15 @@ export function SimulationProvider({ children }: { children: ReactNode }) {
 
   const consultarTrabajo = useCallback(
     async (jobId: string, simulacionId: string) => {
-      if (enVueloRef.current.has(jobId)) {
+      if (!isMountedRef.current || enVueloRef.current.has(jobId)) {
         return;
       }
       enVueloRef.current.add(jobId);
       try {
         const trabajo = normalizarTrabajo(await simulationService.getJob(jobId));
+        if (!isMountedRef.current) {
+          return;
+        }
         aplicarTrabajo(trabajo);
         establecerErrorJob(
           simulacionId,
@@ -331,6 +335,9 @@ export function SimulationProvider({ children }: { children: ReactNode }) {
           programarPollRef.current(simulacionId, jobId);
         }
       } catch (error) {
+        if (!isMountedRef.current) {
+          return;
+        }
         if (esNoEncontrado(error)) {
           limpiarTemporizador(simulacionId);
           persistirJobId(simulacionId, null);
@@ -360,6 +367,9 @@ export function SimulationProvider({ children }: { children: ReactNode }) {
       jobId: string,
       espera: number = JOB_POLL_INTERVAL_MS
     ) => {
+      if (!isMountedRef.current) {
+        return;
+      }
       limpiarTemporizador(simulacionId);
       const temporizador = setTimeout(() => {
         void consultarTrabajo(jobId, simulacionId);
@@ -376,6 +386,9 @@ export function SimulationProvider({ children }: { children: ReactNode }) {
   const loadSimulations = useCallback(async () => {
     try {
       const response = await simulationService.list();
+      if (!isMountedRef.current) {
+        return;
+      }
       const registros = response.simulations.map(mapBackendSimulation);
       const trabajos = jobsRef.current;
       const fusionados = registros.map((registro) => {
@@ -400,6 +413,9 @@ export function SimulationProvider({ children }: { children: ReactNode }) {
         return fusionados[0]?.id ?? null;
       });
     } catch (error) {
+      if (!isMountedRef.current) {
+        return;
+      }
       console.error('No se pudieron cargar las simulaciones:', error);
       setConnectionError(
         mensajeErrorApi(
@@ -413,6 +429,9 @@ export function SimulationProvider({ children }: { children: ReactNode }) {
   const refrescarEstadoSistema = useCallback(async () => {
     try {
       const estado = await systemService.getFullSystemStatus();
+      if (!isMountedRef.current) {
+        return;
+      }
       const activos = Object.values(jobsRef.current).filter(
         (job) => job.status === 'queued' || job.status === 'running'
       ).length;
@@ -429,6 +448,9 @@ export function SimulationProvider({ children }: { children: ReactNode }) {
         setConnectionError(null);
       }
     } catch (error) {
+      if (!isMountedRef.current) {
+        return;
+      }
       setSystemHealth({
         backend: 'offline',
         database: 'disconnected',
@@ -451,6 +473,9 @@ export function SimulationProvider({ children }: { children: ReactNode }) {
           const trabajo = normalizarTrabajo(
             await simulationService.getJob(jobId)
           );
+          if (!isMountedRef.current) {
+            return;
+          }
           aplicarTrabajo(trabajo);
           establecerErrorJob(
             simulacionId,
@@ -464,6 +489,9 @@ export function SimulationProvider({ children }: { children: ReactNode }) {
             programarPollRef.current(simulacionId, jobId);
           }
         } catch (error) {
+          if (!isMountedRef.current) {
+            return;
+          }
           if (esNoEncontrado(error)) {
             persistirJobId(simulacionId, null);
           } else {
@@ -485,6 +513,7 @@ export function SimulationProvider({ children }: { children: ReactNode }) {
   ]);
 
   useEffect(() => {
+    isMountedRef.current = true;
     void loadSimulations();
     void recuperarTrabajosActivos();
     void refrescarEstadoSistema();
@@ -492,6 +521,7 @@ export function SimulationProvider({ children }: { children: ReactNode }) {
     const intervalo = setInterval(refrescarEstadoSistema, 30000);
     const temporizadores = temporizadoresRef.current;
     return () => {
+      isMountedRef.current = false;
       clearInterval(intervalo);
       temporizadores.forEach((temporizador) => clearTimeout(temporizador));
       temporizadores.clear();

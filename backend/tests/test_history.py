@@ -69,6 +69,7 @@ def _crear_simulaciones_de_prueba(session: Session) -> list[str]:
     for sim_id, nombre, estado, escenario, fecha in lote:
         sim = Simulacion(
             id=sim_id,
+            usuario_id=1,
             nombre=nombre,
             fuente_datos="SENAMHI",
             escenario=escenario,

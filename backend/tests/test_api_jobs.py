@@ -9,10 +9,11 @@ from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, event, update
 from sqlalchemy.orm import sessionmaker
 
+from app.api.auth import get_current_user
 from app.db.database import Base, get_db
 from app.db.repository import SimulationRepository
 from app.main import app
-from app.models import Simulacion, SimulationJob
+from app.models import Simulacion, SimulationJob, Usuario
 from app.services.motor_service import MotorService
 from app.workers.simulation_worker import SimulationWorker, WorkerLoop
 
@@ -34,12 +35,32 @@ def contexto(tmp_path: Path):
 
     Base.metadata.create_all(engine)
     fabrica = sessionmaker(bind=engine, autoflush=False, autocommit=False)
+    usuario_test = Usuario(
+        id=1,
+        email="test.jobs@agrochaco.local",
+        nombre="Test Jobs",
+        password_hash="not-used",
+        is_active=True,
+    )
+    with fabrica() as db:
+        db.add(usuario_test)
+        db.commit()
 
     def override_get_db():
         with fabrica() as db:
             yield db
 
+    def override_get_current_user():
+        return Usuario(
+            id=1,
+            email="test.jobs@agrochaco.local",
+            nombre="Test Jobs",
+            password_hash="not-used",
+            is_active=True,
+        )
+
     app.dependency_overrides[get_db] = override_get_db
+    app.dependency_overrides[get_current_user] = override_get_current_user
     try:
         with TestClient(app) as client:
             yield client, fabrica

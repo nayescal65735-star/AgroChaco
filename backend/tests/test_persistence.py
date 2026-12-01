@@ -68,6 +68,7 @@ def test_crear_simulacion_con_parametros_exitoso(db_session):
 
     datos_sim = {
         "id": sim_id,
+        "usuario_id": 1,
         "nombre": "Test Persistencia Yacuiba",
         "fuente_datos": "SENAMHI",
         "escenario": "moderado_ssp245",
@@ -106,6 +107,7 @@ def test_rollback_ante_error_en_parametros(db_session):
 
     datos_sim = {
         "id": sim_id,
+        "usuario_id": 1,
         "nombre": "Simulación Fallida",
         "fuente_datos": "Test",
         "escenario": "historico",
@@ -142,6 +144,7 @@ def test_guardar_resultados_y_rendimiento(db_session):
         db_session,
         {
             "id": sim_id,
+            "usuario_id": 1,
             "nombre": "Simulacion para Resultados",
             "fuente_datos": "INIAF",
             "escenario": "extremo_ssp585",
@@ -200,6 +203,7 @@ def test_registrar_fuente_datos_y_eventos(db_session):
         db_session,
         {
             "id": sim_id,
+            "usuario_id": 1,
             "nombre": "Simulacion Auditoria",
             "fuente_datos": "SENAMHI",
             "escenario": "historico",
@@ -241,6 +245,7 @@ def test_eliminar_simulacion(db_session):
         db_session,
         {
             "id": sim_id,
+            "usuario_id": 1,
             "nombre": "Simulacion a Borrar",
             "fuente_datos": "Test",
             "escenario": "historico",
@@ -273,6 +278,7 @@ def test_rendimiento_acepta_metricas_hpc_null(db_session):
         db_session,
         {
             "id": sim_id,
+            "usuario_id": 1,
             "nombre": "Simulacion Metricas Null",
             "fuente_datos": "SENAMHI",
             "escenario": "historico",

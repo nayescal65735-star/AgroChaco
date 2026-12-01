@@ -8,10 +8,15 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock('axios', () => ({
   default: {
+    AxiosHeaders: class AxiosHeadersMock {},
     create: () => ({
       post: mocks.post,
       get: mocks.get,
       delete: mocks.delete,
+      interceptors: {
+        request: { use: vi.fn() },
+        response: { use: vi.fn() },
+      },
     }),
   },
 }));

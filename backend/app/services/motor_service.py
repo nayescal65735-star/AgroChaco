@@ -669,11 +669,15 @@ class MotorService:
     ) -> dict[str, Any] | None:
         if firma_actual is None:
             return None
+        simulacion_actual = db.get(Simulacion, simulation_id)
+        if simulacion_actual is None or simulacion_actual.usuario_id is None:
+            return None
         stmt = (
             select(Rendimiento, Simulacion)
             .join(Simulacion, Rendimiento.simulacion_id == Simulacion.id)
             .where(
                 Rendimiento.simulacion_id != simulation_id,
+                Simulacion.usuario_id == simulacion_actual.usuario_id,
                 Rendimiento.modalidad == "secuencial",
                 Rendimiento.hilos == 1,
                 Rendimiento.procesos == 1,

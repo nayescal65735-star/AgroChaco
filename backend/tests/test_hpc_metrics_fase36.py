@@ -1,4 +1,4 @@
-﻿"""Pruebas Fase 36: cálculo automático, comparabilidad y procedencia HPC."""
+"""Pruebas Fase 36: cálculo automático, comparabilidad y procedencia HPC."""
 
 import math
 import os
@@ -74,6 +74,7 @@ def _crear_sim(session, sim_id, *, config, estado="completed", es_demo=False):
         session,
         {
             "id": sim_id,
+            "usuario_id": 1,
             "nombre": f"Sim {sim_id}",
             "fuente_datos": "test",
             "escenario": config["droughtScenario"],

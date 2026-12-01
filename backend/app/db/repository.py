@@ -104,11 +104,19 @@ class SimulationRepository:
         datos_parametros: dict[str, Any],
         motivo: str,
         creado_por: str = "sistema",
+        *,
+        usuario_id: int | None = None,
     ) -> Simulacion:
         """Crea una simulación derivada y registra el linaje sin alterar el original."""
-        origen = db.get(Simulacion, simulacion_origen_id)
+        origen_stmt = select(Simulacion).where(Simulacion.id == simulacion_origen_id)
+        if usuario_id is not None:
+            origen_stmt = origen_stmt.where(Simulacion.usuario_id == usuario_id)
+        origen = db.execute(origen_stmt).scalar_one_or_none()
         if origen is None:
             raise ValueError(f"Simulación no encontrada: {simulacion_origen_id}")
+
+        datos_destino = dict(datos_simulacion)
+        datos_destino.setdefault("usuario_id", origen.usuario_id)
 
         recalibracion_existente = db.execute(
             select(RecalibracionSimulacion.id).where(
@@ -127,7 +135,7 @@ class SimulationRepository:
         ).scalars().first()
 
         try:
-            destino = Simulacion(**datos_simulacion)
+            destino = Simulacion(**datos_destino)
             db.add(destino)
             db.flush()
             db.add(Parametro(simulacion_id=destino.id, **datos_parametros))
@@ -238,23 +246,31 @@ class SimulationRepository:
         db: Session,
         simulacion_id: str,
         cargar_relaciones: bool = True,
+        *,
+        usuario_id: int | None = None,
     ) -> Simulacion | None:
         """Recupera una simulación por su identificador primario (ej. SIM-XXXXXXXXXXXX)."""
         if not cargar_relaciones:
-            return db.get(Simulacion, simulacion_id)
+            if usuario_id is None:
+                return db.get(Simulacion, simulacion_id)
+            return db.execute(
+                select(Simulacion).where(
+                    Simulacion.id == simulacion_id,
+                    Simulacion.usuario_id == usuario_id,
+                )
+            ).scalar_one_or_none()
 
-        stmt = (
-            select(Simulacion)
-            .where(Simulacion.id == simulacion_id)
-            .options(
-                joinedload(Simulacion.parametro),
-                joinedload(Simulacion.resultado),
-                selectinload(Simulacion.rendimientos),
-                selectinload(Simulacion.fuentes_datos),
-                selectinload(Simulacion.eventos),
-                selectinload(Simulacion.trabajos),
-                selectinload(Simulacion.recalibraciones_origen),
-            )
+        stmt = select(Simulacion).where(Simulacion.id == simulacion_id)
+        if usuario_id is not None:
+            stmt = stmt.where(Simulacion.usuario_id == usuario_id)
+        stmt = stmt.options(
+            joinedload(Simulacion.parametro),
+            joinedload(Simulacion.resultado),
+            selectinload(Simulacion.rendimientos),
+            selectinload(Simulacion.fuentes_datos),
+            selectinload(Simulacion.eventos),
+            selectinload(Simulacion.trabajos),
+            selectinload(Simulacion.recalibraciones_origen),
         )
         return db.execute(stmt).unique().scalar_one_or_none()
 
@@ -509,12 +525,17 @@ class SimulationRepository:
         fecha_hasta: datetime | None = None,
         limit: int = 50,
         offset: int = 0,
+        *,
+        usuario_id: int | None = None,
     ) -> tuple[list[Simulacion], int]:
         """Consulta el historial de simulaciones con filtros optimizados a nivel de base de datos.
 
         Retorna una tupla: (lista_de_simulaciones, total_coincidencias).
         """
         query = select(Simulacion)
+
+        if usuario_id is not None:
+            query = query.where(Simulacion.usuario_id == usuario_id)
 
         if search and search.strip():
             patron = f"%{search.strip()}%"
@@ -648,9 +669,19 @@ class SimulationRepository:
     def eliminar_simulacion(
         db: Session,
         simulacion_id: str,
+        *,
+        usuario_id: int | None = None,
     ) -> bool:
         """Elimina una simulación y sus registros asociados mediante ON DELETE CASCADE."""
-        simulacion = db.get(Simulacion, simulacion_id)
+        if usuario_id is None:
+            simulacion = db.get(Simulacion, simulacion_id)
+        else:
+            simulacion = db.execute(
+                select(Simulacion).where(
+                    Simulacion.id == simulacion_id,
+                    Simulacion.usuario_id == usuario_id,
+                )
+            ).scalar_one_or_none()
         if not simulacion:
             return False
 
@@ -714,8 +745,18 @@ class SimulationRepository:
         simulacion_id: str,
         *,
         job_id: UUID | str | None = None,
+        usuario_id: int | None = None,
     ) -> SimulationJob | None:
-        if db.get(Simulacion, simulacion_id) is None:
+        if usuario_id is None:
+            simulacion = db.get(Simulacion, simulacion_id)
+        else:
+            simulacion = db.execute(
+                select(Simulacion).where(
+                    Simulacion.id == simulacion_id,
+                    Simulacion.usuario_id == usuario_id,
+                )
+            ).scalar_one_or_none()
+        if simulacion is None:
             raise ValueError(f"Simulación no encontrada: {simulacion_id}")
 
         activo = db.execute(
@@ -756,8 +797,24 @@ class SimulationRepository:
             raise RuntimeError(f"Error al crear trabajo para {simulacion_id}: {error}") from error
 
     @staticmethod
-    def obtener_trabajo(db: Session, job_id: UUID | str) -> SimulationJob | None:
-        return db.get(SimulationJob, SimulationRepository._normalizar_job_id(job_id))
+    def obtener_trabajo(
+        db: Session,
+        job_id: UUID | str,
+        *,
+        usuario_id: int | None = None,
+    ) -> SimulationJob | None:
+        normalizado = SimulationRepository._normalizar_job_id(job_id)
+        if usuario_id is None:
+            return db.get(SimulationJob, normalizado)
+        stmt = (
+            select(SimulationJob)
+            .join(Simulacion, SimulationJob.simulacion_id == Simulacion.id)
+            .where(
+                SimulationJob.job_id == normalizado,
+                Simulacion.usuario_id == usuario_id,
+            )
+        )
+        return db.execute(stmt).scalar_one_or_none()
 
     @staticmethod
     def reclamar_trabajo(
@@ -1027,8 +1084,15 @@ class SimulationRepository:
         return db.execute(stmt).scalar_one_or_none() is not None
 
     @staticmethod
-    def solicitar_cancelacion(db: Session, job_id: UUID | str) -> SimulationJob | None:
-        trabajo = SimulationRepository.obtener_trabajo(db, job_id)
+    def solicitar_cancelacion(
+        db: Session,
+        job_id: UUID | str,
+        *,
+        usuario_id: int | None = None,
+    ) -> SimulationJob | None:
+        trabajo = SimulationRepository.obtener_trabajo(
+            db, job_id, usuario_id=usuario_id
+        )
         if trabajo is None or trabajo.estado not in ESTADOS_ACTIVOS_TRABAJO:
             return None
         if trabajo.cancel_requested:

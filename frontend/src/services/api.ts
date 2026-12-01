@@ -29,6 +29,95 @@ export const apiClient = axios.create({
   },
 });
 
+const TOKEN_STORAGE_KEY = 'agrochaco_access_token';
+
+function extraerTokenBearer(headers: unknown): string | null {
+  if (!headers || typeof headers !== 'object') {
+    return null;
+  }
+  const headerBag = headers as {
+    get?: (name: string) => unknown;
+    Authorization?: unknown;
+    authorization?: unknown;
+  };
+  const raw =
+    typeof headerBag.get === 'function'
+      ? headerBag.get('Authorization')
+      : (headerBag.Authorization ?? headerBag.authorization);
+  if (typeof raw !== 'string') {
+    return null;
+  }
+  const match = raw.match(/^Bearer\s+(.+)$/i);
+  return match?.[1]?.trim() || null;
+}
+
+// Autenticación JWT
+apiClient.interceptors.request.use((config) => {
+  const token = sessionStorage.getItem(TOKEN_STORAGE_KEY);
+  if (token) {
+    config.headers = config.headers ?? new axios.AxiosHeaders();
+    if (typeof config.headers.set === 'function') {
+      config.headers.set('Authorization', `Bearer ${token}`);
+    } else {
+      (config.headers as Record<string, string>)['Authorization'] =
+        `Bearer ${token}`;
+    }
+  }
+  return config;
+});
+
+apiClient.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    const requestUrl = String(error?.config?.url || '');
+    const esRutaAuthPublica =
+      requestUrl.endsWith('/api/auth/login') ||
+      requestUrl.endsWith('/api/auth/register');
+
+    if (error?.response?.status === 401 && !esRutaAuthPublica) {
+      const sentToken = extraerTokenBearer(error?.config?.headers);
+      const currentToken = sessionStorage.getItem(TOKEN_STORAGE_KEY);
+
+      if (sentToken) {
+        if (currentToken === sentToken) {
+          sessionStorage.removeItem(TOKEN_STORAGE_KEY);
+          window.dispatchEvent(new Event('agrochaco:unauthorized'));
+        }
+      } else if (!currentToken) {
+        window.dispatchEvent(new Event('agrochaco:unauthorized'));
+      }
+    }
+    return Promise.reject(error);
+  }
+);
+
+export const authService = {
+  async register(name: string, email: string, password: string) {
+    const response = await apiClient.post<{
+      message: string;
+      user: import('../types').User;
+    }>('/api/auth/register', { name, email, password });
+    return response.data;
+  },
+
+  async login(email: string, password: string) {
+    const response = await apiClient.post<{
+      access_token: string;
+      token_type: string;
+      expires_in: number;
+      user: import('../types').User;
+    }>('/api/auth/login', { email, password });
+    return response.data;
+  },
+
+  async me() {
+    const response = await apiClient.get<import('../types').User>(
+      '/api/auth/me'
+    );
+    return response.data;
+  },
+};
+
 // Estructura real devuelta por FastAPI
 export interface BackendSimulation {
   id: string;

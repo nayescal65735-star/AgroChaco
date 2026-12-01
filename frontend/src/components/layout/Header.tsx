@@ -8,7 +8,7 @@ interface HeaderProps {
 }
 
 export function Header({ onToggleSidebar }: HeaderProps) {
-  const { user, isAcademicSession, logout } = useAuth();
+  const { user, logout } = useAuth();
   const { systemHealth, refreshSystemHealth } = useSimulations();
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -117,7 +117,7 @@ export function Header({ onToggleSidebar }: HeaderProps) {
               <div className="user-meta">
                 <span className="user-name">{user.name}</span>
                 <span className="user-role-badge">
-                  {isAcademicSession ? 'MODO ACADÉMICO' : user.role.toUpperCase()}
+                  {user.role.toUpperCase()}
                 </span>
               </div>
               <ChevronDown size={14} color="var(--text-muted)" />

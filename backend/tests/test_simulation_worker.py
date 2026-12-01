@@ -17,7 +17,15 @@ from sqlalchemy.orm import sessionmaker
 
 import app.workers.simulation_worker as modulo_worker
 from app.db.repository import SimulationRepository
-from app.models import Base, Parametro, Rendimiento, Resultado, Simulacion, SimulationJob
+from app.models import (
+    Base,
+    Parametro,
+    Rendimiento,
+    Resultado,
+    Simulacion,
+    SimulationJob,
+    Usuario,
+)
 from app.services.motor_service import MotorService
 from app.workers.simulation_worker import (
     MENSAJE_ERROR_MOTOR,
@@ -116,6 +124,16 @@ def entorno(tmp_path: Path):
     Base.metadata.create_all(engine)
     fabrica = sessionmaker(bind=engine, autoflush=False, autocommit=False)
     with fabrica() as sesion:
+        sesion.add(
+            Usuario(
+                id=1,
+                email="worker.test@agrochaco.local",
+                nombre="Worker Test",
+                password_hash="not-used",
+                is_active=True,
+            )
+        )
+        sesion.commit()
         yield sesion, fabrica, tmp_path
     engine.dispose()
 
@@ -195,6 +213,7 @@ def crear_worker(fabrica, tmp_path: Path, script: Path, **opciones) -> Simulatio
 def crear_trabajo(sesion, sim_id: str):
     simulacion = Simulacion(
         id=sim_id,
+        usuario_id=1,
         nombre=f"Simulación {sim_id}",
         fuente_datos="campo",
         escenario="base",

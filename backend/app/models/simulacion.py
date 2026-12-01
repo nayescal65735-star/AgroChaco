@@ -6,6 +6,7 @@ from sqlalchemy import (
     CheckConstraint,
     Column,
     DateTime,
+    ForeignKey,
     Index,
     Integer,
     String,
@@ -26,6 +27,11 @@ class Simulacion(Base):
         String(36),
         primary_key=True,
         doc="Identificador alfanumérico único de simulación (ej. SIM-XXXXXXXXXXXX o UUID)",
+    )
+    usuario_id = Column(
+        BigInteger().with_variant(Integer, "sqlite"),
+        ForeignKey("usuarios.id", ondelete="RESTRICT"),
+        nullable=False,
     )
     nombre = Column(String(150), nullable=False)
     fuente_datos = Column(String(100), nullable=False)
@@ -73,7 +79,10 @@ class Simulacion(Base):
         Index("idx_simulaciones_fecha_creacion", fecha_creacion.desc()),
         Index("idx_simulaciones_estado", estado),
         Index("idx_simulaciones_escenario", escenario),
+        Index("idx_simulaciones_usuario_id", usuario_id),
     )
+
+    usuario = relationship("Usuario", back_populates="simulaciones")
 
     # Relaciones con eliminación en cascada (ON DELETE CASCADE)
     parametro = relationship(

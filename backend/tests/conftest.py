@@ -65,6 +65,8 @@ os.environ["DATABASE_URL"] = DATABASE_URL
 
 from app.db.database import Base  # noqa: E402
 from app import models  # noqa: E402, F401
+from app.models.usuario import Usuario  # noqa: E402
+from sqlalchemy.orm import Session  # noqa: E402
 
 _aislado = create_engine(DATABASE_URL, pool_pre_ping=True)
 with _aislado.connect() as conexion:
@@ -72,6 +74,25 @@ with _aislado.connect() as conexion:
     if nombre_actual != _validar_base_temporal(_base_temporal):
         raise RuntimeError("La conexión de pruebas no apunta a la base temporal esperada.")
 Base.metadata.create_all(_aislado)
+with Session(_aislado) as sesion_inicial:
+    if sesion_inicial.get(Usuario, 1) is None:
+        sesion_inicial.add(
+            Usuario(
+                id=1,
+                email="tests.default@agrochaco.local",
+                nombre="Usuario Pruebas",
+                password_hash="$argon2id$v=19$m=65536,t=3,p=4$test$test",
+                is_active=True,
+            )
+        )
+        sesion_inicial.commit()
+    sesion_inicial.execute(
+        text(
+            "SELECT setval(pg_get_serial_sequence('usuarios', 'id'), "
+            "COALESCE((SELECT MAX(id) FROM usuarios), 1), true)"
+        )
+    )
+    sesion_inicial.commit()
 _aislado.dispose()
 
 

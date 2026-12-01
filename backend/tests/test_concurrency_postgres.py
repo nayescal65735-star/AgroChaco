@@ -51,6 +51,7 @@ def registros(engine):
                 db.add(
                     Simulacion(
                         id=simulacion_id,
+                        usuario_id=1,
                         nombre=f"Concurrencia {etiqueta}",
                         fuente_datos="prueba-concurrencia",
                         escenario=etiqueta,

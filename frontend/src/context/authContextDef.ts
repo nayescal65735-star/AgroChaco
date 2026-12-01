@@ -9,9 +9,14 @@ export interface LoginAttemptResult {
 export interface AuthContextType {
   user: User | null;
   isAuthenticated: boolean;
-  isAcademicSession: boolean;
+  isLoading: boolean;
   loginWithCredentials: (email: string, password: string) => Promise<LoginAttemptResult>;
-  loginAcademicAccess: () => void;
+  registerAccount: (
+    name: string,
+    email: string,
+    password: string,
+    confirmPassword: string
+  ) => Promise<LoginAttemptResult>;
   logout: () => void;
 }
 

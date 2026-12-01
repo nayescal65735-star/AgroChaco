@@ -25,7 +25,7 @@ from app.api.simulations import (
     _format_simulation_response,
     create_simulation,
 )
-from app.models import Base, Parametro, Simulacion
+from app.models import Base, Parametro, Simulacion, Usuario
 from app.models.parametro import (
     SOIL_WATER_LIMITS,
     initial_moisture_check_sql,
@@ -94,8 +94,19 @@ def test_suelo_invalido_rechazado_porm_y_sql(configuracion):
     engine = create_engine("sqlite:///:memory:")
     Base.metadata.create_all(engine)
     with Session(engine) as session:
+        session.add(
+            Usuario(
+                id=1,
+                email="hyd7b2a@agrochaco.local",
+                nombre="Hyd Test",
+                password_hash="not-used",
+                is_active=True,
+            )
+        )
+        session.commit()
         simulacion = Simulacion(
             id=f"SIM-7B2A-{uuid.uuid4().hex[:8]}",
+            usuario_id=1,
             nombre="Suelo invalido",
             fuente_datos="regresion",
             escenario="historico",
@@ -121,8 +132,8 @@ def test_suelo_invalido_rechazado_porm_y_sql(configuracion):
             connection.execute(
                 text(
                     "INSERT INTO simulaciones "
-                    "(id, nombre, fuente_datos, escenario, dias) "
-                    "VALUES ('SIM-7B2A-SQL', 'sql', 'regresion', 'historico', 30)"
+                    "(id, usuario_id, nombre, fuente_datos, escenario, dias) "
+                    "VALUES ('SIM-7B2A-SQL', 1, 'sql', 'regresion', 'historico', 30)"
                 )
             )
             connection.execute(
@@ -168,12 +179,23 @@ def test_inconsistencia_entre_columna_y_json_se_normaliza_en_lectura():
     engine = create_engine("sqlite:///:memory:")
     Base.metadata.create_all(engine)
     sim_id = "SIM-7B2A-INC"
+    with Session(engine) as session:
+        session.add(
+            Usuario(
+                id=1,
+                email="hyd7b2a_inc@agrochaco.local",
+                nombre="Hyd Inc",
+                password_hash="not-used",
+                is_active=True,
+            )
+        )
+        session.commit()
     with engine.begin() as connection:
         connection.execute(
             text(
                 "INSERT INTO simulaciones "
-                "(id, nombre, fuente_datos, escenario, dias) "
-                "VALUES (:id, 'inconsistente', 'regresion', 'historico', 30)"
+                "(id, usuario_id, nombre, fuente_datos, escenario, dias) "
+                "VALUES (:id, 1, 'inconsistente', 'regresion', 'historico', 30)"
             ),
             {"id": sim_id},
         )
@@ -209,6 +231,7 @@ def test_inconsistencia_entre_columna_y_json_se_normaliza_en_lectura():
 def test_respuesta_no_asigna_suelo_ficticio_a_registro_ambiguo():
     sim = Simulacion(
         id="SIM-7B2A-AMB",
+        usuario_id=1,
         nombre="ambiguo",
         fuente_datos="regresion",
         escenario="historico",
@@ -229,7 +252,18 @@ def test_creacion_api_usa_agua_inicial_como_canonica_con_precision_decimal():
     engine = create_engine("sqlite:///:memory:")
     Base.metadata.create_all(engine)
     with Session(engine) as session:
-        respuesta = create_simulation(SimulationCreate(**_payload("franco", 20.005)), session)
+        user = Usuario(
+            id=1,
+            email="hyd7b2a_api@agrochaco.local",
+            nombre="Hyd Api",
+            password_hash="not-used",
+            is_active=True,
+        )
+        session.add(user)
+        session.commit()
+        respuesta = create_simulation(
+            SimulationCreate(**_payload("franco", 20.005)), session, current_user=user
+        )
         parametro = session.query(Parametro).one()
         assert parametro.agua_inicial == Decimal("20.01")
         assert parametro.configuracion_json["initialMoisturePercent"] == pytest.approx(20.01)
@@ -303,6 +337,9 @@ def test_migracion_004_repara_y_consolida_sin_tocar_resultados():
         port=port,
         database=db_tmp,
     ).render_as_string(hide_password=False)
+    entorno["AUTH_SEED_EMAIL"] = "seed.hist@agrochaco.edu.bo"
+    entorno["AUTH_SEED_PASSWORD"] = "SeedHistorico2026!"
+    entorno["AUTH_SEED_NAME"] = "Propietario Historico"
 
     def alembic(*argumentos):
         resultado = subprocess.run(
@@ -314,6 +351,17 @@ def test_migracion_004_repara_y_consolida_sin_tocar_resultados():
         )
         if resultado.returncode:
             raise RuntimeError(f"alembic {' '.join(argumentos)} falló:\n{resultado.stderr}")
+
+    def ejecutar_modulo(modulo):
+        resultado = subprocess.run(
+            [str(BACKEND / "venv/bin/python"), "-m", modulo],
+            cwd=BACKEND,
+            env=entorno,
+            text=True,
+            capture_output=True,
+        )
+        if resultado.returncode:
+            raise RuntimeError(f"python -m {modulo} falló:\n{resultado.stderr}")
 
     def insertar(sim_id, estado, agua, configuracion, con_resultado=False, nombre="migracion"):
         with temporal() as conn:
@@ -338,14 +386,14 @@ def test_migracion_004_repara_y_consolida_sin_tocar_resultados():
                     (sim_id,),
                 )
 
-    def intentar_insertar(sim_id, agua, configuracion):
+    def intentar_insertar(sim_id, agua, configuracion, propietario_id):
         try:
             with temporal() as conn:
                 conn.execute(
                     "INSERT INTO simulaciones "
-                    "(id, nombre, fuente_datos, escenario, dias) "
-                    "VALUES (%s, 'nueva', 'regresion', 'historico', 30)",
-                    (sim_id,),
+                    "(id, usuario_id, nombre, fuente_datos, escenario, dias) "
+                    "VALUES (%s, %s, 'nueva', 'regresion', 'historico', 30)",
+                    (sim_id, propietario_id),
                 )
                 conn.execute(
                     "INSERT INTO parametros "
@@ -401,9 +449,16 @@ def test_migracion_004_repara_y_consolida_sin_tocar_resultados():
                 "FROM resultados WHERE simulacion_id = 'SIM-7B2A-KNOWN'"
             ).fetchone()
 
-        alembic("upgrade", "head")
+        alembic("upgrade", "010_simulaciones_usuario_id")
+        ejecutar_modulo("app.db.seed_auth")
+        ejecutar_modulo("app.db.assign_historical_simulations")
+        alembic("upgrade", "011_usuario_id_not_null")
 
         with temporal() as conn:
+            propietario_id = conn.execute(
+                "SELECT id FROM usuarios WHERE email = %s",
+                (entorno["AUTH_SEED_EMAIL"],),
+            ).fetchone()[0]
             filas = {
                 fila[0]: (
                     Decimal(str(fila[1])),
@@ -472,17 +527,19 @@ def test_migracion_004_repara_y_consolida_sin_tocar_resultados():
         assert evento_reconciliacion == 1
 
         assert not intentar_insertar(
-            "SIM-7B2A-NEW-UNKNOWN", Decimal("18.50"), {"soilType": "suelo_desconocido"}
-        )
-        assert not intentar_insertar("SIM-7B2A-NEW-MISSING", Decimal("18.50"), {})
-        assert not intentar_insertar(
-            "SIM-7B2A-NEW-NULL", Decimal("18.50"), {"soilType": None}
+            "SIM-7B2A-NEW-UNKNOWN", Decimal("18.50"), {"soilType": "suelo_desconocido"}, propietario_id
         )
         assert not intentar_insertar(
-            "SIM-7B2A-NEW-OUT", Decimal("16.00"), {"soilType": "arenoso"}
+            "SIM-7B2A-NEW-MISSING", Decimal("18.50"), {}, propietario_id
+        )
+        assert not intentar_insertar(
+            "SIM-7B2A-NEW-NULL", Decimal("18.50"), {"soilType": None}, propietario_id
+        )
+        assert not intentar_insertar(
+            "SIM-7B2A-NEW-OUT", Decimal("16.00"), {"soilType": "arenoso"}, propietario_id
         )
         assert intentar_insertar(
-            "SIM-7B2A-NEW-OK", Decimal("12.00"), {"soilType": "arenoso"}
+            "SIM-7B2A-NEW-OK", Decimal("12.00"), {"soilType": "arenoso"}, propietario_id
         )
     finally:
         with admin() as conn:
@@ -515,6 +572,9 @@ def test_migracion_005_hereda_base_de_004_original():
         port=port,
         database=db_tmp,
     ).render_as_string(hide_password=False)
+    entorno["AUTH_SEED_EMAIL"] = "seed.hist@agrochaco.edu.bo"
+    entorno["AUTH_SEED_PASSWORD"] = "SeedHistorico2026!"
+    entorno["AUTH_SEED_NAME"] = "Propietario Historico"
 
     def alembic(*argumentos):
         resultado = subprocess.run(
@@ -526,6 +586,17 @@ def test_migracion_005_hereda_base_de_004_original():
         )
         if resultado.returncode:
             raise RuntimeError(f"alembic {' '.join(argumentos)} falló:\n{resultado.stderr}")
+
+    def ejecutar_modulo(modulo):
+        resultado = subprocess.run(
+            [str(BACKEND / "venv/bin/python"), "-m", modulo],
+            cwd=BACKEND,
+            env=entorno,
+            text=True,
+            capture_output=True,
+        )
+        if resultado.returncode:
+            raise RuntimeError(f"python -m {modulo} falló:\n{resultado.stderr}")
 
     with admin() as conn:
         conn.execute(f'CREATE DATABASE "{db_tmp}"')
@@ -564,9 +635,16 @@ def test_migracion_005_hereda_base_de_004_original():
             ).fetchone()
 
         alembic("stamp", "004_humedad_inicial_pmp_cc")
-        alembic("upgrade", "head")
+        alembic("upgrade", "010_simulaciones_usuario_id")
+        ejecutar_modulo("app.db.seed_auth")
+        ejecutar_modulo("app.db.assign_historical_simulations")
+        alembic("upgrade", "011_usuario_id_not_null")
 
         with temporal() as conn:
+            propietario_id = conn.execute(
+                "SELECT id FROM usuarios WHERE email = %s",
+                (entorno["AUTH_SEED_EMAIL"],),
+            ).fetchone()[0]
             fila = conn.execute(
                 "SELECT p.configuracion_heredada, p.agua_inicial, p.configuracion_json, "
                 "h.revision, h.original_recuperable "

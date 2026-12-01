@@ -1,6 +1,14 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { SystemHealthStatus } from '../src/types';
+import type { SystemHealthStatus, User } from '../src/types';
+
+const TEST_USER: User = {
+  id: '1',
+  name: 'Investigador AgroChaco',
+  email: 'investigador@agrochaco.edu.bo',
+  role: 'investigador',
+  institution: 'AgroChaco - Acceso Autorizado',
+};
 
 const apiMocks = vi.hoisted(() => ({
   systemHealth: {
@@ -10,6 +18,11 @@ const apiMocks = vi.hoisted(() => ({
     activeJobs: 0,
   } as SystemHealthStatus,
   listShouldFail: false,
+  login: vi.fn(),
+  register: vi.fn(),
+  me: vi.fn(),
+  list: vi.fn(),
+  getFullSystemStatus: vi.fn(),
 }));
 
 vi.mock('../src/services/api', () => ({
@@ -17,8 +30,13 @@ vi.mock('../src/services/api', () => ({
   JOB_POLL_INTERVAL_MS: 2000,
   mensajeErrorApi: (error: unknown, fallback: string) =>
     error instanceof Error && error.message ? error.message : fallback,
+  authService: {
+    register: apiMocks.register,
+    login: apiMocks.login,
+    me: apiMocks.me,
+  },
   simulationService: {
-    list: vi.fn(async () => {
+    list: apiMocks.list.mockImplementation(async () => {
       if (apiMocks.listShouldFail) {
         throw new Error('Backend FastAPI no disponible');
       }
@@ -30,9 +48,13 @@ vi.mock('../src/services/api', () => ({
     execute: vi.fn(),
     getJob: vi.fn(),
     cancelJob: vi.fn(),
+    exportJson: vi.fn(),
+    exportCsv: vi.fn(),
   },
   systemService: {
-    getFullSystemStatus: vi.fn(async () => apiMocks.systemHealth),
+    getFullSystemStatus: apiMocks.getFullSystemStatus.mockImplementation(
+      async () => apiMocks.systemHealth
+    ),
     checkBackendHealth: vi.fn(async () => ({ online: apiMocks.systemHealth.backend === 'online' })),
     checkDatabaseHealth: vi.fn(async () => ({ connected: apiMocks.systemHealth.database === 'connected' })),
   },
@@ -42,6 +64,7 @@ import App from '../src/App';
 
 beforeEach(() => {
   window.localStorage.clear();
+  window.sessionStorage.clear();
   window.history.pushState({}, '', '/');
   apiMocks.systemHealth = {
     backend: 'online',
@@ -50,6 +73,11 @@ beforeEach(() => {
     activeJobs: 0,
   };
   apiMocks.listShouldFail = false;
+  apiMocks.login.mockReset();
+  apiMocks.me.mockReset();
+  apiMocks.list.mockClear();
+  apiMocks.getFullSystemStatus.mockClear();
+  apiMocks.me.mockResolvedValue(TEST_USER);
 });
 
 afterEach(() => {
@@ -57,8 +85,8 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-describe('Fase 37F-37I: Login, limpieza visual, layout y módulos', () => {
-  it('protege las rutas privadas y redirige al login cuando no hay sesión', async () => {
+describe('Fase 37F-37I y 38F: Login real JWT, limpieza visual, layout y módulos', () => {
+  it('protege las rutas privadas, elimina el acceso académico temporal y no consulta datos privados sin sesión', async () => {
     render(<App />);
 
     await waitFor(() => {
@@ -66,13 +94,19 @@ describe('Fase 37F-37I: Login, limpieza visual, layout y módulos', () => {
     });
 
     expect(screen.getByLabelText('Correo electrónico')).toBeTruthy();
+    expect(screen.queryByText(/Acceso académico temporal/i)).toBeNull();
+    expect(screen.queryByRole('button', { name: /Ingresar con acceso académico/i })).toBeNull();
     expect(screen.queryByText(/Correo Institucional/i)).toBeNull();
     expect(screen.queryByText(/Acceso Rápido con Perfiles de Demostración/i)).toBeNull();
     expect(screen.queryByText(/localhost:8001/)).toBeNull();
     expect(screen.queryByText(/Escalabilidad Fuerte y Débil/i)).toBeNull();
+    expect(apiMocks.me).not.toHaveBeenCalled();
+    expect(apiMocks.list).not.toHaveBeenCalled();
+    expect(apiMocks.getFullSystemStatus).not.toHaveBeenCalled();
   });
 
-  it('alterna visibilidad de contraseña, valida campos y rechaza credenciales arbitrarias', async () => {
+  it('alterna visibilidad de contraseña, valida campos y rechaza credenciales inválidas', async () => {
+    apiMocks.login.mockRejectedValue(new Error('Correo electrónico o contraseña incorrectos.'));
     render(<App />);
 
     const emailInput = await screen.findByLabelText('Correo electrónico');
@@ -98,27 +132,42 @@ describe('Fase 37F-37I: Login, limpieza visual, layout y módulos', () => {
     expect(await screen.findByRole('alert')).toBeTruthy();
     expect(screen.getByRole('alert').textContent).toContain('contraseña');
 
-    // Credenciales arbitrarias no deben iniciar sesión
+    // Credenciales rechazadas por el backend
     fireEvent.change(passwordInput, { target: { value: 'cualquierclave' } });
     fireEvent.click(submitBtn);
 
     await waitFor(() => {
-      expect(screen.getByRole('alert').textContent).toContain('/api/auth/login');
+      expect(screen.getByRole('alert').textContent).toContain(
+        'Correo electrónico o contraseña incorrectos.'
+      );
     });
+    expect(apiMocks.login).toHaveBeenCalledWith('usuario@ejemplo.bo', 'cualquierclave');
+    expect(window.sessionStorage.getItem('agrochaco_access_token')).toBeNull();
     expect(window.localStorage.getItem('agrochaco_auth_user')).toBeNull();
   });
 
-  it('permite acceso académico explícito, muestra solo los 6 módulos y permite cerrar sesión', async () => {
+  it('inicia sesión con credenciales válidas, muestra solo los 6 módulos y limpia la sesión al cerrar sesión', async () => {
+    apiMocks.login.mockResolvedValue({
+      access_token: 'jwt-token-valido',
+      token_type: 'bearer',
+      expires_in: 28800,
+      user: TEST_USER,
+    });
+
     render(<App />);
 
-    const academicBtn = await screen.findByRole('button', {
-      name: /Ingresar con acceso académico/i,
-    });
-    fireEvent.click(academicBtn);
+    const emailInput = await screen.findByLabelText('Correo electrónico');
+    const passwordInput = screen.getByLabelText('Contraseña');
+    const submitBtn = screen.getByRole('button', { name: 'Iniciar sesión' });
+
+    fireEvent.change(emailInput, { target: { value: TEST_USER.email } });
+    fireEvent.change(passwordInput, { target: { value: 'ClaveSegura2026!' } });
+    fireEvent.click(submitBtn);
 
     await waitFor(() => {
       expect(screen.getByText(/Panel de Control & Modelado AgroChaco/i)).toBeTruthy();
     });
+    expect(window.sessionStorage.getItem('agrochaco_access_token')).toBe('jwt-token-valido');
 
     // Solo los 6 módulos permitidos en el menú lateral
     const nav = screen.getByRole('navigation');
@@ -147,8 +196,11 @@ describe('Fase 37F-37I: Login, limpieza visual, layout y módulos', () => {
     });
     expect(screen.queryByRole('alert')).toBeNull();
 
+    // Guardar estado privado simulado en localStorage para verificar limpieza en logout
+    window.localStorage.setItem('agrochaco.activeJobs', JSON.stringify({ 'SIM-1': 'job-1' }));
+
     // Menú de usuario y cierre de sesión (sin enlace a Perfil & Ajustes HPC)
-    const userMenuBtn = screen.getByRole('button', { name: /Sesión Académica/i });
+    const userMenuBtn = screen.getByRole('button', { name: /Investigador AgroChaco/i });
     fireEvent.click(userMenuBtn);
 
     expect(screen.queryByText(/Perfil & Ajustes HPC/i)).toBeNull();
@@ -158,20 +210,13 @@ describe('Fase 37F-37I: Login, limpieza visual, layout y módulos', () => {
     await waitFor(() => {
       expect(screen.getByRole('heading', { name: 'Iniciar sesión' })).toBeTruthy();
     });
+    expect(window.sessionStorage.getItem('agrochaco_access_token')).toBeNull();
     expect(window.localStorage.getItem('agrochaco_auth_user')).toBeNull();
+    expect(window.localStorage.getItem('agrochaco.activeJobs')).toBeNull();
   });
 
-  it('redirige /configuracion al Dashboard cuando el usuario está autenticado', async () => {
-    window.localStorage.setItem(
-      'agrochaco_auth_user',
-      JSON.stringify({
-        id: 'academic-defense-session',
-        name: 'Sesión Académica',
-        email: 'defensa.academica@agrochaco.local',
-        role: 'investigador',
-        institution: 'Acceso académico temporal',
-      })
-    );
+  it('restaura la sesión mediante /api/auth/me y redirige /configuracion al Dashboard', async () => {
+    window.sessionStorage.setItem('agrochaco_access_token', 'jwt-token-recargado');
     window.history.pushState({}, '', '/configuracion');
 
     render(<App />);
@@ -179,10 +224,11 @@ describe('Fase 37F-37I: Login, limpieza visual, layout y módulos', () => {
     await waitFor(() => {
       expect(screen.getByText(/Panel de Control & Modelado AgroChaco/i)).toBeTruthy();
     });
+    expect(apiMocks.me).toHaveBeenCalledTimes(1);
     expect(window.location.pathname).toBe('/');
   });
 
-  it('muestra error de conexión cuando el backend FastAPI no está disponible', async () => {
+  it('muestra error de conexión cuando el backend FastAPI no está disponible tras restaurar sesión', async () => {
     apiMocks.systemHealth = {
       backend: 'offline',
       database: 'disconnected',
@@ -190,17 +236,7 @@ describe('Fase 37F-37I: Login, limpieza visual, layout y módulos', () => {
       activeJobs: 0,
     };
     apiMocks.listShouldFail = true;
-
-    window.localStorage.setItem(
-      'agrochaco_auth_user',
-      JSON.stringify({
-        id: 'academic-defense-session',
-        name: 'Sesión Académica',
-        email: 'defensa.academica@agrochaco.local',
-        role: 'investigador',
-        institution: 'Acceso académico temporal',
-      })
-    );
+    window.sessionStorage.setItem('agrochaco_access_token', 'jwt-token-valido');
 
     render(<App />);
 
