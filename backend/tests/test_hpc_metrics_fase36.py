@@ -264,6 +264,54 @@ def _entorno_local(hostname="host-a", machine_id="machine-a", **recursos):
     return entorno
 
 
+def _entorno_distribuido(
+    *,
+    hosts=None,
+    coordinator=True,
+    node_kind="virtual-container",
+    processes=2,
+    threads=1,
+):
+    nodos = list(hosts or ["host-a", "host-b"])
+    if coordinator is False:
+        identidad = None
+    elif coordinator is True:
+        identidad = {
+            "hostname": "host-a",
+            "machineId": "machine-a",
+            "system": "linux",
+            "machine": "x86_64",
+            "nodeKind": "local-process",
+            "source": "worker-local",
+        }
+    else:
+        identidad = coordinator
+    effective = {
+        "processes": int(processes),
+        "threads": int(threads),
+        "nodes": nodos,
+        "nodeCount": len(nodos),
+    }
+    entorno = {
+        "mode": "distributed",
+        "requested": dict(effective),
+        "planned": {**effective, "nodeCount": len(nodos)},
+        "effective": effective,
+        "observed": {
+            "hosts": nodos,
+            "ranks": [nodo for nodo in nodos for _ in range(max(1, processes // len(nodos)))],
+            "nodeKind": node_kind,
+            "source": "motor",
+        },
+        "placementObserved": True,
+        "observedHosts": nodos,
+    }
+    if identidad is not None:
+        entorno["localEnvironment"] = identidad
+        entorno["observed"]["localEnvironment"] = identidad
+    return entorno
+
+
 def _persistir_par_con_referencia(
     session,
     *,
@@ -354,6 +402,92 @@ def test_local_y_distribuido_no_son_comparables(db_session):
         cfg_p=cfg_p,
         env_t1=_entorno_local(processes=1, threads=1),
         env_p=env_distribuido,
+    )
+    assert r.speedup is None
+    assert r.eficiencia is None
+    assert r.referencia_simulacion_id is None
+
+
+@pytest.mark.parametrize(
+    ("engine", "extra", "procesos", "hilos", "recursos"),
+    [
+        ("mpi", {"mpiProcesses": 2}, 2, 1, 2),
+        ("hibrido", {"mpiProcesses": 2, "openmpThreads": 2}, 2, 2, 4),
+    ],
+)
+def test_distribuido_comparable_con_secuencial_local_del_mismo_coordinador(
+    db_session, engine, extra, procesos, hilos, recursos
+):
+    cfg_t1 = _config(engine="secuencial")
+    cfg_p = _config(engine=engine, **extra)
+    t1, _tp, _ref, r = _persistir_par_con_referencia(
+        db_session,
+        cfg_t1=cfg_t1,
+        cfg_p=cfg_p,
+        env_t1=_entorno_local(processes=1, threads=1),
+        env_p=_entorno_distribuido(processes=procesos, threads=hilos),
+        tiempo_t1=10.0,
+        tiempo_p=10.0 / recursos,
+    )
+    assert r.speedup == Decimal(str(recursos)).quantize(Decimal("0.0001"))
+    assert r.eficiencia == Decimal("1.0000")
+    assert r.referencia_simulacion_id == t1
+    assert r.referencia_tiempo_segundos == Decimal("10.000000000")
+
+
+def test_distribuido_sin_identidad_de_coordinador_da_null(db_session):
+    cfg_t1 = _config(engine="secuencial")
+    cfg_p = _config(engine="mpi", mpiProcesses=2)
+    _t1, _tp, _ref, r = _persistir_par_con_referencia(
+        db_session,
+        cfg_t1=cfg_t1,
+        cfg_p=cfg_p,
+        env_t1=_entorno_local(processes=1, threads=1),
+        env_p=_entorno_distribuido(coordinator=False, processes=2, threads=1),
+    )
+    assert r.speedup is None
+    assert r.eficiencia is None
+    assert r.referencia_simulacion_id is None
+
+
+def test_referencia_distribuida_en_subconjunto_de_nodos_es_comparable(db_session):
+    cfg_t1 = _config(engine="secuencial")
+    cfg_p = _config(engine="mpi", mpiProcesses=2)
+    t1, _tp, _ref, r = _persistir_par_con_referencia(
+        db_session,
+        cfg_t1=cfg_t1,
+        cfg_p=cfg_p,
+        env_t1=_entorno_distribuido(hosts=["host-a"], processes=1, threads=1),
+        env_p=_entorno_distribuido(
+            hosts=["host-a", "host-b"], processes=2, threads=1
+        ),
+        tiempo_t1=10.0,
+        tiempo_p=5.0,
+    )
+    assert r.speedup == Decimal("2.0000")
+    assert r.eficiencia == Decimal("1.0000")
+    assert r.referencia_simulacion_id == t1
+
+
+def test_distribuido_no_usa_referencia_de_otro_coordinador(db_session):
+    cfg_t1 = _config(engine="secuencial")
+    cfg_p = _config(engine="mpi", mpiProcesses=2)
+    otro_coordinador = {
+        "hostname": "host-b",
+        "machineId": "machine-b",
+        "system": "linux",
+        "machine": "x86_64",
+        "nodeKind": "local-process",
+        "source": "worker-local",
+    }
+    _t1, _tp, _ref, r = _persistir_par_con_referencia(
+        db_session,
+        cfg_t1=cfg_t1,
+        cfg_p=cfg_p,
+        env_t1=_entorno_distribuido(
+            hosts=["host-a"], coordinator=otro_coordinador, processes=1, threads=1
+        ),
+        env_p=_entorno_distribuido(hosts=["host-a", "host-b"]),
     )
     assert r.speedup is None
     assert r.eficiencia is None

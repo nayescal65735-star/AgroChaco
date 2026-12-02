@@ -401,6 +401,10 @@ class HPCPlan:
         hosts = list(observacion["hosts"]) if observacion else []
         ranks = list(observacion["ranks"]) if observacion else []
         coherente = bool(hosts) and all(host in self.planned_nodes for host in hosts)
+        # Identidad verificable del coordinador que lanzó el trabajo distribuido.
+        # Permite contrastar la línea base secuencial local con el clúster sin
+        # confundirla con los nombres virtuales observados por MPI.
+        identidad_coordinador = identidad_entorno_local()
         planificacion = {
             "processes": self.planned_processes,
             "threads": self.planned_threads,
@@ -422,6 +426,7 @@ class HPCPlan:
             "consistent": coherente,
             "hosts": hosts,
             "ranks": ranks,
+            "localEnvironment": identidad_coordinador,
             "source": "motor" if observacion else None,
             "identitySource": "MPI_Get_processor_name" if observacion else None,
             "nodeKind": self.config.node_kind,
@@ -429,6 +434,7 @@ class HPCPlan:
         return {
             "mode": "distributed",
             "engine": self.engine,
+            "localEnvironment": identidad_coordinador,
             "requested": {
                 "processes": self.requested_processes,
                 "threads": self.requested_threads,

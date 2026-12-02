@@ -55,6 +55,11 @@ CLAVES_COMPARABILIDAD = (
     "simulationDays",
     "gridConfig",
 )
+# Clases de nodo que pueden contrastarse: un proceso local y los contenedores
+# virtuales del clúster comparten la CPU y el kernel del mismo host Docker.
+PAREJAS_NODO_COMPATIBLES = (
+    frozenset(("local-process", "virtual-container")),
+)
 
 
 def _decimal_hpc_metric(raw_value: Any) -> Decimal | None:
@@ -223,9 +228,17 @@ def _identidad_entorno(entorno: Any) -> dict[str, Any] | None:
         return None
     observado = entorno.get("observed") if isinstance(entorno.get("observed"), dict) else {}
 
-    identidad_local_raw = entorno.get("localEnvironment") or entorno.get("localIdentity")
+    identidad_local_raw = (
+        entorno.get("localEnvironment")
+        or entorno.get("localIdentity")
+        or entorno.get("coordinator")
+    )
     if not isinstance(identidad_local_raw, dict):
-        identidad_local_raw = observado.get("localEnvironment") or observado.get("localIdentity")
+        identidad_local_raw = (
+            observado.get("localEnvironment")
+            or observado.get("localIdentity")
+            or observado.get("coordinator")
+        )
     identidad_local = _normalizar_identidad_local(identidad_local_raw)
 
     hosts = observado.get("hosts")
@@ -237,19 +250,93 @@ def _identidad_entorno(entorno: Any) -> dict[str, Any] | None:
     node_kind = str(observado.get("nodeKind", "")).strip().lower() or None
     if node_kind is None and identidad_local is not None:
         node_kind = identidad_local.get("nodeKind")
+
+    sistema = str(entorno.get("system") or observado.get("system") or "").strip().lower() or None
+    maquina = str(entorno.get("machine") or observado.get("machine") or "").strip().lower() or None
+    if identidad_local is not None:
+        sistema = sistema or identidad_local.get("system")
+        maquina = maquina or identidad_local.get("machine")
+
     return {
         "mode": modo,
         "measurementScope": alcance,
         "localEnvironment": identidad_local,
         "hosts": hosts_norm,
         "nodeKind": node_kind,
+        "system": sistema,
+        "machine": maquina,
     }
+
+
+def _arquitectura_compatible(actual: dict[str, Any], referencia: dict[str, Any]) -> bool:
+    for clave in ("system", "machine"):
+        valor_a = actual.get(clave)
+        valor_r = referencia.get(clave)
+        if valor_a and valor_r and valor_a != valor_r:
+            return False
+    return True
+
+
+def _identidades_mismo_host(actual: Any, referencia: Any) -> bool:
+    """Acredita que dos identidades locales provienen del mismo host de ejecución."""
+    if not isinstance(actual, dict) or not isinstance(referencia, dict):
+        return False
+    if not _arquitectura_compatible(actual, referencia):
+        return False
+
+    machine_a = actual.get("machineId")
+    machine_r = referencia.get("machineId")
+    if machine_a and machine_r:
+        return machine_a == machine_r
+    hostname_a = actual.get("hostname")
+    hostname_r = referencia.get("hostname")
+    if hostname_a and hostname_r:
+        return hostname_a == hostname_r
+    return False
 
 
 def _node_kind_compatible(actual: dict[str, Any], referencia: dict[str, Any]) -> bool:
     kind_a = actual.get("nodeKind")
     kind_r = referencia.get("nodeKind")
-    return not (kind_a and kind_r and kind_a != kind_r)
+    if not kind_a or not kind_r:
+        return True
+    if kind_a == kind_r:
+        return True
+    return frozenset((kind_a, kind_r)) in PAREJAS_NODO_COMPATIBLES
+
+
+def _hosts_distribuidos_comparables(actual: dict[str, Any], referencia: dict[str, Any]) -> bool:
+    """La referencia secuencial puede ejecutarse en un subconjunto de los nodos del clúster."""
+    hosts_a = actual.get("hosts") or []
+    hosts_r = referencia.get("hosts") or []
+    if not hosts_a or not hosts_r:
+        return False
+    local_a = actual.get("localEnvironment")
+    local_r = referencia.get("localEnvironment")
+    if local_a or local_r:
+        # Si ambas ejecuciones acreditan coordinador, debe ser el mismo host.
+        if not _identidades_mismo_host(local_a, local_r):
+            return False
+    conjunto_a = set(hosts_a)
+    conjunto_r = set(hosts_r)
+    if conjunto_a == conjunto_r:
+        return True
+    # Una línea base secuencial legítima ocupa menos nodos que la ejecución paralela.
+    return len(conjunto_r) < len(conjunto_a) and conjunto_r.issubset(conjunto_a)
+
+
+def _entornos_cruzados_comparables(
+    local: dict[str, Any], distribuido: dict[str, Any]
+) -> bool:
+    """Acepta local↔distribuido sólo con evidencia del mismo coordinador y nodos observados."""
+    hosts = distribuido.get("hosts") or []
+    if not hosts:
+        return False
+    identidad_local = local.get("localEnvironment")
+    identidad_distribuida = distribuido.get("localEnvironment")
+    if not _identidades_mismo_host(identidad_local, identidad_distribuida):
+        return False
+    return True
 
 
 def _entornos_comparables(actual: dict[str, Any] | None, referencia: dict[str, Any] | None) -> bool:
@@ -257,27 +344,31 @@ def _entornos_comparables(actual: dict[str, Any] | None, referencia: dict[str, A
         return False
     if not actual.get("measurementScope") or actual.get("measurementScope") != referencia.get("measurementScope"):
         return False
-    if not actual.get("mode") or actual.get("mode") != referencia.get("mode"):
+    modo = actual.get("mode")
+    modo_ref = referencia.get("mode")
+    if not modo or not modo_ref:
         return False
     if not _node_kind_compatible(actual, referencia):
         return False
 
-    modo = actual.get("mode")
-    if modo == "local":
+    if modo == "local" and modo_ref == "local":
         local_a = actual.get("localEnvironment")
         local_r = referencia.get("localEnvironment")
         if local_a or local_r:
-            # La identidad local solo es comparable si ambas ejecuciones la acreditan.
-            return bool(local_a and local_r and local_a == local_r)
+            # La identidad local sólo es comparable si ambas ejecuciones la acreditan.
+            return _identidades_mismo_host(local_a, local_r)
         hosts_a = actual.get("hosts") or []
         hosts_r = referencia.get("hosts") or []
         return bool(hosts_a and hosts_r and hosts_a == hosts_r)
 
-    if modo == "distributed":
-        hosts_a = actual.get("hosts") or []
-        hosts_r = referencia.get("hosts") or []
-        # Sin evidencia de nodos observados no se compara automáticamente.
-        return bool(hosts_a and hosts_r and hosts_a == hosts_r)
+    if modo == "distributed" and modo_ref == "distributed":
+        return _hosts_distribuidos_comparables(actual, referencia)
+
+    if modo == "local" and modo_ref == "distributed":
+        return _entornos_cruzados_comparables(actual, referencia)
+
+    if modo == "distributed" and modo_ref == "local":
+        return _entornos_cruzados_comparables(referencia, actual)
 
     return False
 
