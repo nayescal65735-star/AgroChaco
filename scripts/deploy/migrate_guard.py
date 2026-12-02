@@ -103,7 +103,7 @@ def inspect_database(backend_dir: Path, database_url: str) -> dict[str, object]:
                     conn.execute(
                         text(
                             "SELECT COUNT(*) FROM simulation_jobs "
-                            "WHERE status IN ('queued', 'running')"
+                            "WHERE estado IN ('queued', 'running')"
                         )
                     ).scalar_one()
                 )
