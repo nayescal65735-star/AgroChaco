@@ -15,7 +15,7 @@ RUN apt-get update \
 WORKDIR /tmp/motor-src
 COPY motor/ /tmp/motor-src/
 
-RUN cmake -S /tmp/motor-src -B /tmp/motor-build \
+RUN cmake -S /tmp/motor-src -B /tmp/motor-build -DCMAKE_BUILD_TYPE=Release \
     && cmake --build /tmp/motor-build --parallel "${BUILD_PARALLEL}" \
     && test -x /tmp/motor-src/bin/agrochaco_secuencial \
     && test -x /tmp/motor-src/bin/agrochaco_openmp \

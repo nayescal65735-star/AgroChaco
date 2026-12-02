@@ -24,11 +24,12 @@ from app.services.hpc_service import (
     HPCConfig,
     HPCConfigurationError,
     entorno_local,
+    identidad_entorno_local,
     observacion_motor,
     parsear_placement,
     validar_observacion_motor,
 )
-from app.services.motor_service import MotorService
+from app.services.motor_service import MotorService, _entornos_comparables, _identidad_entorno
 from app.workers.simulation_worker import SimulationWorker
 
 CONFIG_MPI = {
@@ -226,6 +227,15 @@ class TestConfiguracionHPC(unittest.TestCase):
         self.assertEqual(mpi["observed"]["hosts"], NODOS_OBSERVADOS)
         self.assertEqual(mpi["observed"]["ranks"], NODOS_OBSERVADOS)
 
+    def test_entorno_distribuido_expone_identidad_del_coordinador(self) -> None:
+        plan = self.config.validar(CONFIG_MPI)
+        entorno = plan.entorno([], observacion_motor(SALIDA_OK))
+        identidad = identidad_entorno_local()
+        self.assertEqual(entorno["localEnvironment"], identidad)
+        self.assertEqual(entorno["observed"]["localEnvironment"], identidad)
+        self.assertEqual(entorno["localEnvironment"]["nodeKind"], "local-process")
+        self.assertEqual(entorno["observed"]["nodeKind"], "virtual-container")
+
     def test_observacion_del_motor_debe_ser_coherente(self) -> None:
         observacion = observacion_motor(SALIDA_OK)
         self.assertIsNotNone(observacion)
@@ -274,6 +284,75 @@ class TestConfiguracionHPC(unittest.TestCase):
             ],
         )
         self.assertEqual(parsear_placement("sin datos"), [])
+
+
+class TestComparabilidadEntornos(unittest.TestCase):
+    identidad = {
+        "hostname": "worker-a",
+        "machineId": "machine-a",
+        "system": "linux",
+        "machine": "x86_64",
+        "nodeKind": "local-process",
+        "source": "worker-local",
+    }
+
+    def _distribuido(self, hosts, identidad=None, node_kind="virtual-container"):
+        entorno = {
+            "mode": "distributed",
+            "observedHosts": list(hosts),
+            "observed": {
+                "hosts": list(hosts),
+                "nodeKind": node_kind,
+            },
+        }
+        if identidad is not None:
+            entorno["localEnvironment"] = identidad
+            entorno["observed"]["localEnvironment"] = identidad
+        return _identidad_entorno(entorno)
+
+    def _local(self, identidad=None):
+        entorno = {
+            "mode": "local",
+            "observed": {"hosts": [], "nodeKind": "local-process"},
+        }
+        if identidad is not None:
+            entorno["localEnvironment"] = identidad
+        return _identidad_entorno(entorno)
+
+    def test_mpi_distribuido_comparable_con_secuencial_local_del_mismo_coordinador(self) -> None:
+        actual = self._distribuido(NODOS_OBSERVADOS, self.identidad)
+        referencia = self._local(self.identidad)
+        self.assertTrue(_entornos_comparables(actual, referencia))
+        self.assertTrue(_entornos_comparables(referencia, actual))
+
+    def test_coordinador_distinto_no_es_comparable(self) -> None:
+        otra = {**self.identidad, "hostname": "worker-b", "machineId": "machine-b"}
+        actual = self._distribuido(NODOS_OBSERVADOS, otra)
+        referencia = self._local(self.identidad)
+        self.assertFalse(_entornos_comparables(actual, referencia))
+
+    def test_distribuido_sin_identidad_de_coordinador_no_es_comparable(self) -> None:
+        actual = self._distribuido(NODOS_OBSERVADOS, identidad=None)
+        referencia = self._local(self.identidad)
+        self.assertFalse(_entornos_comparables(actual, referencia))
+
+    def test_referencia_distribuida_en_subconjunto_de_nodos_es_comparable(self) -> None:
+        actual = self._distribuido(NODOS_OBSERVADOS, self.identidad)
+        subconjunto = self._distribuido(NODOS_OBSERVADOS[:1], self.identidad)
+        self.assertTrue(_entornos_comparables(actual, subconjunto))
+        superconjunto = self._distribuido(
+            [*NODOS_OBSERVADOS, "agrochaco-worker3"], self.identidad
+        )
+        self.assertFalse(_entornos_comparables(actual, superconjunto))
+        ajeno = self._distribuido(["agrochaco-ajeno"], self.identidad)
+        self.assertFalse(_entornos_comparables(actual, ajeno))
+
+    def test_node_kind_fisico_no_es_comparable_con_proceso_local(self) -> None:
+        actual = self._distribuido(
+            NODOS_OBSERVADOS, self.identidad, node_kind="physical"
+        )
+        referencia = self._local(self.identidad)
+        self.assertFalse(_entornos_comparables(actual, referencia))
 
 
 class TestComandos(unittest.TestCase):
