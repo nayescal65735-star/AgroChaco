@@ -8,8 +8,8 @@
 
 **Integrantes:**
 - Nayeli Escalante Gudiño
-- Ely Aguilar Jiménez
-- Jhulenka Magne Jiménez
+- Ely Aguilar Jimenez
+- Jhulenka Magne Jimenez
 
 **Gestión:** 2026  
 **Ubicación:** Yacuiba, Tarija, Bolivia
